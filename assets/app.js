@@ -62,7 +62,7 @@ var R = {
     a.push(["Jasa Jahit Kebaya",{harga:j.harga,verif:j.verif,mulai:true},"layanan/kebaya-busana"]);
     return a.map(function(h){return row(h[0],esc(label(h[1])),!shown(h[1])).replace("<span>"+esc(h[0])+"</span>",'<span><a href="'+url(h[2])+'">'+esc(h[0])+'</a></span>')}).join("");
   },
-  karya:function(){return D.foto.karya.map(function(k){return '<div>'+photo(k.foto,k.judul+" Dinar Weddover Malang",k.judul)+'</div>'}).join("")},
+  karya:function(){return D.foto.karya.filter(function(k){return k.tayang!==false}).map(function(k){return '<div>'+photo(k.foto,k.judul+" Dinar Weddover Malang",k.judul)+'</div>'}).join("")},
   about:function(){return [["profil","Dinar, founder Dinar Weddover"],["fitting","Proses desain dan fitting"],["studio","Suasana studio"]].filter(function(k){return D.foto[k[0]]}).map(function(k){return '<div>'+photo(D.foto[k[0]],k[1],k[1])+'</div>'}).join("")},
   istilah:function(){return D.istilah.map(function(x){
     var b = x.form ? book(x.form,x.tombol,x.kode?{kode:x.kode}:(x.jenis?{jenis:x.jenis}:{}),"ghost") : '<a class="btn ghost" href="'+ROOT+x.link.split("#")[0]+'/'+IDX+'#'+x.link.split("#")[1]+'">'+esc(x.tombol)+'</a>';
@@ -92,12 +92,19 @@ function katalog(){
   var box = $("#katalog"); if(!box) return;
   var state = {k:"semua",t:"semua"};
   var chips = function(key,map){return Object.keys(map).map(function(v){return '<button type="button" class="chip" data-f="'+key+'" data-v="'+v+'" aria-pressed="false">'+map[v]+'</button>'}).join("")};
-  $("#f-kat").insertAdjacentHTML("beforeend",chips("k",Object.assign({semua:"Semua"},CAT)));
-  $("#f-tx").insertAdjacentHTML("beforeend",chips("t",Object.assign({semua:"Semua"},TX)));
+  var liveItems = live(D.katalog);
+  var cats = {semua:"Semua"};
+  Object.keys(CAT).forEach(function(k){ if(liveItems.some(function(x){return x.kategori===k}) || (k==="makeup" && D.looks.length)) cats[k]=CAT[k] });
+  $("#f-kat").insertAdjacentHTML("beforeend",chips("k",cats));
+  var txs = {semua:"Semua"};
+  Object.keys(TX).forEach(function(t){ if(liveItems.some(function(x){return x.transaksi===t})) txs[t]=TX[t] });
+  $("#f-tx").insertAdjacentHTML("beforeend",chips("t",txs));
   function draw(){
+    if(state.k==="makeup") state.t="semua";
     $$(".chip[data-f]").forEach(function(b){b.setAttribute("aria-pressed",String(state[b.dataset.f]===b.dataset.v))});
     var items = live(D.katalog).filter(function(x){return (state.k==="semua"||x.kategori===state.k)&&(state.t==="semua"||x.transaksi===state.t)});
-    var looks = (state.t==="semua"&&(state.k==="semua"||state.k==="makeup")) ? D.looks : [];
+    var looks = state.k==="makeup" ? D.looks : [];
+    var txBox = $("#f-tx"); if(txBox) txBox.style.display = state.k==="makeup" ? "none" : "";
     var n = items.length + looks.length;
     $("#count").textContent = n ? n+" pilihan ditampilkan" : "";
     box.className = n ? "grid items" : "";
@@ -108,8 +115,8 @@ function katalog(){
     $("#reset").onclick=function(){state.k=state.t="semua";draw()};
   }
   $(".filters").addEventListener("click",function(e){var b=e.target.closest(".chip[data-f]"); if(!b)return; state[b.dataset.f]=b.dataset.v; draw()});
-  var h = location.hash.slice(1); if(CAT[h]) state.k=h;
-  window.addEventListener("hashchange",function(){var v=location.hash.slice(1); if(CAT[v]){state.k=v;state.t="semua";draw()}});
+  var h = location.hash.slice(1); if(cats[h]) state.k=h;
+  window.addEventListener("hashchange",function(){var v=location.hash.slice(1); if(cats[v]){state.k=v;state.t="semua";draw()}});
   draw();
 }
 

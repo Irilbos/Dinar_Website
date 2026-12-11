@@ -20,12 +20,10 @@ window.DINAR = {
     profil: "", fitting: "", studio: "",
     karya: [
       {judul:"Karya Dinar 01", foto:"karya-01.jpg"},
-      {judul:"Karya Dinar 02", foto:"karya-02.jpg"},
-      {judul:"Karya Dinar 03", foto:"karya-03.jpg"},
-      {judul:"Karya Dinar 04", foto:"karya-04.jpg"},
+      {judul:"Karya Dinar 04", foto:"karya-04.jpg", tayang:false},
       {judul:"Karya Dinar 05", foto:"karya-05.jpg"},
       {judul:"Karya Dinar 06", foto:"karya-06.jpg"},
-      {judul:"Karya Dinar 07", foto:"karya-07.jpg"},
+      {judul:"Karya Dinar 07", foto:"karya-07.jpg", tayang:false},
       {judul:"Karya Dinar 08", foto:"karya-08.jpg"}
     ]
   },
@@ -138,31 +136,34 @@ window.DINAR = {
   /* kategori: pengantin | wisuda | bridesmaids | among | rtw | pria
      transaksi: sewa | sewabaru | beli | custom */
   katalog: [
-    {kode:"SP-01", nama:"Busana Pengantin 01", kategori:"pengantin", transaksi:"sewa", harga:3000000, verif:false, foto:""},
-    {kode:"SP-02", nama:"Busana Pengantin 02", kategori:"pengantin", transaksi:"sewa", harga:2000000, verif:false, foto:""},
-    {kode:"SP-03", nama:"Busana Pengantin 03", kategori:"pengantin", transaksi:"sewa", harga:2500000, verif:false, foto:""},
-    {kode:"SP-04", nama:"Busana Pengantin 04", kategori:"pengantin", transaksi:"sewa", harga:1500000, verif:false, foto:""},
-    {kode:"BP-01", nama:"Busana Pengantin 01", kategori:"pengantin", transaksi:"beli", harga:4000000, verif:false, foto:""},
-    {kode:"BP-02", nama:"Busana Pengantin 02", kategori:"pengantin", transaksi:"beli", harga:4000000, verif:false, foto:""},
-    {kode:"BP-03", nama:"Busana Pengantin 03", kategori:"pengantin", transaksi:"beli", harga:4000000, verif:false, foto:""},
-    {kode:"BP-04", nama:"Busana Pengantin 04", kategori:"pengantin", transaksi:"beli", harga:4000000, verif:false, foto:""},
-    {kode:"RTW-01", nama:"Ready-to-Wear 01", kategori:"rtw", transaksi:"beli", harga:1500000, verif:false, foto:""},
-    {kode:"RTW-02", nama:"Ready-to-Wear 02", kategori:"rtw", transaksi:"beli", harga:1500000, verif:false, foto:""},
-    {kode:"RTW-03", nama:"Ready-to-Wear 03", kategori:"rtw", transaksi:"beli", harga:1500000, verif:false, foto:""},
-    {kode:"RTW-04", nama:"Ready-to-Wear 04", kategori:"rtw", transaksi:"beli", harga:1500000, verif:false, foto:""},
+    {kode:"SP-01", nama:"Busana Pengantin 01", kategori:"pengantin", transaksi:"sewa", harga:3000000, verif:false, foto:"katalog-01.jpg"},
+    {kode:"SP-02", nama:"Busana Pengantin 02", kategori:"pengantin", transaksi:"sewa", harga:2000000, verif:false, foto:"katalog-02.jpg"},
+    {kode:"SP-03", nama:"Busana Pengantin 03", kategori:"pengantin", transaksi:"sewa", harga:2500000, verif:false, foto:"katalog-03.jpg"},
+    {kode:"SP-04", nama:"Busana Pengantin 04", kategori:"pengantin", transaksi:"sewa", harga:1500000, verif:false, foto:"katalog-04.jpg"},
+    {kode:"BP-01", nama:"Busana Pengantin 01", kategori:"pengantin", transaksi:"beli", harga:4000000, verif:false, foto:"karya-01.jpg"},
+    {kode:"BP-02", nama:"Busana Pengantin 02", kategori:"pengantin", transaksi:"beli", harga:4000000, verif:false, foto:"karya-05.jpg"},
+    {kode:"BP-03", nama:"Busana Pengantin 03", kategori:"pengantin", transaksi:"beli", harga:4000000, verif:false, foto:"karya-06.jpg"},
+    {kode:"BP-04", nama:"Busana Pengantin 04", kategori:"pengantin", transaksi:"beli", harga:4000000, verif:false, foto:"karya-04.jpg"},
+    {kode:"RTW-01", nama:"Ready-to-Wear 01", kategori:"rtw", transaksi:"beli", harga:1500000, verif:false, foto:"rtw-01.jpg"},
+    {kode:"RTW-02", nama:"Ready-to-Wear 02", kategori:"rtw", transaksi:"beli", harga:1500000, verif:false, foto:"rtw-02.jpg"},
+    {kode:"RTW-03", nama:"Ready-to-Wear 03", kategori:"rtw", transaksi:"beli", harga:1500000, verif:false, foto:"rtw-03.jpg"},
+    {kode:"RTW-04", nama:"Ready-to-Wear 04", kategori:"rtw", transaksi:"beli", harga:1500000, verif:false, foto:"rtw-04.jpg"},
     {kode:"BH-01", nama:"Basofi Hitam", kategori:"pria", transaksi:"sewa", harga:null, verif:false, foto:"", kelengkapan:"Set mengikuti koleksi. Tanyakan aksesori, selop, dan ketentuan celana."},
     {kode:"BW-01", nama:"Basofi Warna", kategori:"pria", transaksi:"sewa", harga:null, verif:false, foto:"", kelengkapan:"Set mengikuti koleksi. Tanyakan warna, ukuran, dan aksesori."},
     {kode:"BL-01", nama:"Beskap Lengkap", kategori:"pria", transaksi:"sewa", harga:350000, verif:true, foto:"", kelengkapan:"Beskap, rompi, jarik, pending atau sabuk, keris, selop, dan blangkon."}
   ],
 
   looks: [
-    {nama:"Jogja Putri", foto:[]},
-    {nama:"Jogja Paes Ageng", foto:[]},
-    {nama:"Solo Putri", foto:[]},
-    {nama:"Solo Muslim", foto:[]},
-    {nama:"Sunda Siger Hijab", foto:[]},
-    {nama:"Modern", foto:[]},
-    {nama:"Modern Hijab", foto:[]}
+    {nama:"Busana Adat Pink", foto:["karya-01.jpg"]},
+    {nama:"Gaun Pengantin Putih", foto:["karya-04.jpg"]},
+    {nama:"Busana Adat Merah", foto:["karya-05.jpg"]},
+    {nama:"Gaun Pengantin Gold", foto:["karya-06.jpg"]},
+    {nama:"Busana Adat Hijau", foto:["karya-07.jpg"]},
+    {nama:"Kebaya Hijab Biru", foto:["karya-08.jpg"]},
+    {nama:"Proses Makeup Pengantin", foto:["katalog-05.jpg"]},
+    {nama:"Kebaya Merah", foto:["katalog-06.jpg"]},
+    {nama:"Busana Pengantin Merah", foto:["katalog-07.jpg"]},
+    {nama:"Kebaya Hijab Merah", foto:["katalog-08.jpg"]}
   ],
 
   kebutuhan: ["Makeup","Busana","Venue","Catering","Dekorasi","Tenda","Foto","Video","Prosesi adat","MC","Hiburan","Sound system","Lighting","Undangan","Penerima tamu","Suvenir"]
