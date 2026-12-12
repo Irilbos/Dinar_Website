@@ -148,6 +148,7 @@ window.DINAR = {
     {kode:"RTW-02", nama:"Ready-to-Wear 02", kategori:"rtw", transaksi:"beli", harga:1500000, verif:false, foto:"rtw-02.jpg"},
     {kode:"RTW-03", nama:"Ready-to-Wear 03", kategori:"rtw", transaksi:"beli", harga:1500000, verif:false, foto:"rtw-03.jpg"},
     {kode:"RTW-04", nama:"Ready-to-Wear 04", kategori:"rtw", transaksi:"beli", harga:1500000, verif:false, foto:"rtw-04.jpg"},
+    {kode:"KW-01", nama:"Kebaya Wisuda Hijab", kategori:"wisuda", transaksi:"sewa", harga:null, verif:false, foto:"karya-08.jpg", kelengkapan:"Kebaya, jarik, dan aksesori. Makeup serta hijab styling tersedia sebagai layanan terpisah."},
     {kode:"BH-01", nama:"Basofi Hitam", kategori:"pria", transaksi:"sewa", harga:null, verif:false, foto:"", kelengkapan:"Set mengikuti koleksi. Tanyakan aksesori, selop, dan ketentuan celana."},
     {kode:"BW-01", nama:"Basofi Warna", kategori:"pria", transaksi:"sewa", harga:null, verif:false, foto:"", kelengkapan:"Set mengikuti koleksi. Tanyakan warna, ukuran, dan aksesori."},
     {kode:"BL-01", nama:"Beskap Lengkap", kategori:"pria", transaksi:"sewa", harga:350000, verif:true, foto:"", kelengkapan:"Beskap, rompi, jarik, pending atau sabuk, keris, selop, dan blangkon."}
