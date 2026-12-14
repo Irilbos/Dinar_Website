@@ -131,6 +131,7 @@ const editorialRefs = Object.values(gallery.editorialImages).flatMap((value) =>
 );
 const imageRefs = [
   ...catalogData.catalog.map((item) => item.foto),
+  ...loadData("catalog-additions").catalogAdditions.map((item) => item.foto),
   ...loadData("public-listings").makeupCatalog.map((item) => item.foto),
   ...gallery.works.map((work) => work.foto),
   ...gallery.looks.flatMap((look) => look.foto),

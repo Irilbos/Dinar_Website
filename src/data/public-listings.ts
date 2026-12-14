@@ -124,6 +124,24 @@ export const makeupCatalog: CatalogItem[] = [
     rating: 4,
     foto: "makeup-sunda-siger-bridal.jpg",
   },
+  {
+    kode: "MU-09",
+    nama: "Make Up Hijab Hitam",
+    kategori: "makeup",
+    transaksi: "order",
+    harga: null,
+    verif: false,
+    foto: "makeup-hijab-hitam.jpg",
+  },
+  {
+    kode: "MU-10",
+    nama: "Make Up Adat Emas",
+    kategori: "makeup",
+    transaksi: "order",
+    harga: null,
+    verif: false,
+    foto: "makeup-adat-emas.jpg",
+  },
 ];
 
 export const homepagePriceExamples: Highlight[] = [

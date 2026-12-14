@@ -13,6 +13,7 @@ import {
   catalogCategories,
   transactionLabels,
 } from "@/data/catalog";
+import { catalogAdditions } from "@/data/catalog-additions";
 import { makeupCatalog } from "@/data/public-listings";
 import { looks } from "@/data/gallery";
 import { ConsultationButton } from "@/components/forms/ConsultationButton";
@@ -28,7 +29,7 @@ const categories: { id: CatalogCategory | "all"; label: string }[] = [
   })),
 ];
 
-const allCatalogItems = [...catalog, ...makeupCatalog];
+const allCatalogItems = [...catalog, ...catalogAdditions, ...makeupCatalog];
 
 type CatalogView = CatalogCategory | "all" | "makeup-gallery";
 
