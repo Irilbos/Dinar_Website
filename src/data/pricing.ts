@@ -37,21 +37,61 @@ export const payet: PayetItem[] = [
 ];
 
 export const sewaItem: RentalItem[] = [
-  { nama: "Kebaya pengantin wanita akad", harga: 2500000, verif: false },
-  { nama: "Kebaya pengantin wanita resepsi", harga: 2500000, verif: false },
-  { nama: "Jas pria", harga: 800000, verif: false },
-  { nama: "Basofi pria", harga: 800000, verif: false },
-  { nama: "Kebaya untuk 2 ibu", harga: 750000, verif: false },
-  { nama: "Jas atau basofi untuk 2 bapak", harga: 600000, verif: false },
+  {
+    nama: "Kebaya pengantin wanita akad",
+    harga: 2500000,
+    verif: false,
+    mulai: true,
+    published: true,
+  },
+  {
+    nama: "Kebaya pengantin wanita resepsi",
+    harga: 2500000,
+    verif: false,
+    mulai: true,
+    published: true,
+  },
+  {
+    nama: "Jas pria",
+    harga: 800000,
+    verif: false,
+    mulai: true,
+    published: true,
+  },
+  {
+    nama: "Basofi pria",
+    harga: 800000,
+    verif: false,
+    mulai: true,
+    published: true,
+  },
+  {
+    nama: "Kebaya untuk 2 ibu",
+    harga: 750000,
+    verif: false,
+    mulai: true,
+    published: true,
+  },
+  {
+    nama: "Jas atau basofi untuk 2 bapak",
+    harga: 600000,
+    verif: false,
+    mulai: true,
+    published: true,
+  },
   {
     nama: "Kebaya untuk 2 penerima tamu perempuan",
     harga: 600000,
     verif: false,
+    mulai: true,
+    published: true,
   },
   {
     nama: "Jas atau basofi untuk 2 penerima tamu laki-laki",
     harga: 400000,
     verif: false,
+    mulai: true,
+    published: true,
   },
 ];
 

@@ -14,8 +14,11 @@ export function isLive(item: { tayang?: boolean }): boolean {
 
 export function isPriceShown(
   item: PriceFields,
-): item is PriceFields & { harga: number; verif: true } {
-  return item.verif === true && typeof item.harga === "number";
+): item is PriceFields & { harga: number } {
+  return (
+    (item.verif === true || item.published === true) &&
+    typeof item.harga === "number"
+  );
 }
 
 export function priceLabel(

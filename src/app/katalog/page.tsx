@@ -6,9 +6,9 @@ import { editorialImages } from "@/data/gallery";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Katalog Kebaya & Busana Pengantin Malang",
+  title: "Katalog Busana & Makeup Pengantin Malang",
   description:
-    "Jelajahi katalog busana pengantin, kebaya wisuda, ready-to-wear, dan busana pria Dinar Weddover. Cek ketersediaan melalui WhatsApp.",
+    "Jelajahi katalog busana pengantin, ready-to-wear, dan makeup Dinar Weddover dengan harga serta rating yang tercantum. Cek ketersediaan melalui WhatsApp.",
   path: "/katalog/",
 });
 
@@ -18,7 +18,7 @@ export default function CatalogPage() {
       <PageHero
         eyebrow="Katalog Dinar"
         title={<>Koleksi untuk momen<br /><em>yang kamu rayakan.</em></>}
-        description="Temukan busana pengantin, kebaya wisuda, ready-to-wear, dan busana keluarga. Setiap koleksi dapat ditanyakan ketersediaannya sebelum berkunjung."
+        description="Temukan busana pengantin, ready-to-wear, busana keluarga, dan katalog makeup pengantin. Cek harga serta rating yang tercantum; stok dan jadwal dikonfirmasi admin."
         image={editorialImages.katalogHero}
       >
         <a href="#katalog" className="button button--solid">
@@ -32,7 +32,7 @@ export default function CatalogPage() {
               <p className="eyebrow">Koleksi Dinar Weddover</p>
               <h2 className="section-title">Pilih, simpan kodenya, lalu tanyakan.</h2>
               <p className="section-description">
-                Harga yang belum terverifikasi ditampilkan sebagai penawaran. Foto yang belum tersedia tidak akan diganti dengan gambar rekaan.
+                Harga dan rating yang tercantum di katalog Dinar ditampilkan apa adanya. Foto yang belum tersedia memakai penanda, bukan gambar rekaan.
               </p>
             </div>
           </div>

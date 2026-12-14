@@ -17,7 +17,7 @@ import { paketBusana } from "@/data/packages";
 import { istilah } from "@/data/services";
 import { jahit, sewingInfo } from "@/data/pricing";
 import { pageMetadata } from "@/lib/seo";
-import { startingPriceLabel } from "@/lib/price";
+import { priceLabel, startingPriceLabel } from "@/lib/price";
 
 export const metadata = pageMetadata({
   title: "Kebaya & Busana – Sewa, Beli, Jahit | Dinar Weddover",
@@ -67,7 +67,7 @@ export default function KebayaPage() {
               }
               description="Sebelum memilih, kenali dulu perbedaan istilahnya. Admin akan membantu menentukan mana yang paling sesuai dengan acara dan kebutuhanmu."
             />
-            <Link href="/price-list#sewa" className="text-link section-top__link">
+            <Link href="/price-list#busana" className="text-link section-top__link">
               Lihat price list busana
               <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
@@ -152,9 +152,13 @@ export default function KebayaPage() {
                   </span>
                 </div>
                 <h3>{item.nama}</h3>
-                <p>{item.rincian}</p>
+                <ul className="clothing-card__details">
+                  {(item.publicDetails ?? [item.rincian]).map((detail) => (
+                    <li key={detail}>{detail}</li>
+                  ))}
+                </ul>
                 <p className="clothing-card__price">
-                  Harga dikonfirmasi admin
+                  {priceLabel(item, "Minta Penawaran")}
                 </p>
                 <ConsultationButton
                   type="busana"
@@ -168,9 +172,8 @@ export default function KebayaPage() {
             ))}
           </div>
           <p className="section-note">
-            Harga sewa dan sewa baru menyesuaikan model, ukuran, serta
-            ketersediaan. Admin akan mengirimkan rincian final sebelum kamu
-            memutuskan.
+            Harga yang tercantum pada website ditampilkan sebagai acuan.
+            Ketersediaan, ukuran, dan harga final tetap dikonfirmasi admin.
           </p>
         </div>
       </section>
@@ -351,7 +354,7 @@ export default function KebayaPage() {
                   Konsultasi Busana
                   <ArrowUpRight size={16} aria-hidden="true" />
                 </ConsultationButton>
-                <Link href="/price-list#sewa" className="button button--light">
+                <Link href="/price-list#busana" className="button button--light">
                   Lihat Harga Sewa
                   <ArrowRight size={16} aria-hidden="true" />
                 </Link>

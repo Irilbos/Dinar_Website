@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, MapPin, MessageCircle } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Play } from "lucide-react";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
 import { site } from "@/data/site";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -34,6 +34,15 @@ export function SiteFooter() {
                 {item.label}
               </a>
             ))}
+            <a
+              href={site.youtube}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="site-footer__social"
+            >
+              <Play size={16} aria-hidden="true" />
+              YouTube
+            </a>
           </div>
         </div>
 

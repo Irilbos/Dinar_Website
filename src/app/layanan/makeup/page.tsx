@@ -6,6 +6,7 @@ import { Photo } from "@/components/ui/Photo";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { editorialImages } from "@/data/gallery";
+import { publicWisudaPackage } from "@/data/public-listings";
 import { kelas, makeupAcara, pengantin, wisuda } from "@/data/services";
 import { pageMetadata } from "@/lib/seo";
 import { priceLabel } from "@/lib/price";
@@ -140,6 +141,23 @@ export default function MakeupPage() {
               Lihat kebaya wisuda
               <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
+          </div>
+
+          <div className="public-wisuda-package">
+            <div>
+              <p className="eyebrow">Paket Lengkap</p>
+              <h3>{publicWisudaPackage.nama}</h3>
+              <p>{publicWisudaPackage.fasilitas}</p>
+            </div>
+            <strong>{priceLabel(publicWisudaPackage)}</strong>
+            <ConsultationButton
+              type="makeup"
+              prefill={{ pilih: publicWisudaPackage.nama }}
+              className="text-link"
+            >
+              Tanya paket
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </ConsultationButton>
           </div>
 
           <div className="makeup-grid makeup-grid--trio">

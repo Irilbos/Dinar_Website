@@ -13,11 +13,12 @@ import { ServiceIcon } from "@/components/ui/ServiceIcon";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
 import { editorialImages } from "@/data/gallery";
 import { wedding } from "@/data/packages";
-import { serviceHighlights } from "@/data/services";
+import { homepagePriceExamples } from "@/data/public-listings";
+import { advantages, serviceHighlights } from "@/data/services";
 import { site } from "@/data/site";
 import { works } from "@/data/gallery";
 import { pageMetadata } from "@/lib/seo";
-import { formatRupiah } from "@/lib/price";
+import { formatRupiah, priceLabel } from "@/lib/price";
 import { whatsappLink } from "@/lib/whatsapp";
 
 export const metadata = pageMetadata({
@@ -166,6 +167,55 @@ export default function HomePage() {
                   <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               </Reveal>
+            ))}
+          </div>
+          <div className="home-advantages">
+            {advantages.map((item, index) => (
+              <article className="home-advantage" key={item.title}>
+                <span>{String(index + 1).padStart(2, "0")}</span>
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section section--cream">
+        <div className="container">
+          <div className="section-top">
+            <SectionHeading
+              eyebrow="Contoh Harga"
+              title={
+                <>
+                  Mulai dengan gambaran
+                  <br />
+                  <em>yang lebih jelas.</em>
+                </>
+              }
+              description="Beberapa harga yang tercantum pada katalog Dinar. Harga akhir, jadwal, dan ketersediaan tetap dikonfirmasi admin."
+            />
+            <Link href="/price-list" className="text-link section-top__link">
+              Lihat semua harga
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="price-example-grid">
+            {homepagePriceExamples.map((item) => (
+              <Link
+                href={item.href}
+                className="price-example"
+                key={item.label}
+              >
+                <span className="price-example__label">{item.label}</span>
+                <strong>{priceLabel(item.price)}</strong>
+                <span className="price-example__detail">{item.detail}</span>
+                <span className="price-example__link">
+                  Lihat rincian <ArrowRight size={14} aria-hidden="true" />
+                </span>
+              </Link>
             ))}
           </div>
         </div>

@@ -11,6 +11,7 @@ export const catalogCategories: Record<CatalogCategory, string> = {
   among: "Among & Keluarga",
   rtw: "Ready-to-Wear",
   pria: "Busana Pria",
+  makeup: "Makeup Pengantin",
 };
 
 export const transactionLabels: Record<CatalogTransaction, string> = {
@@ -18,6 +19,7 @@ export const transactionLabels: Record<CatalogTransaction, string> = {
   sewabaru: "Sewa Baru",
   beli: "Beli",
   custom: "Jahit Custom",
+  order: "Order Makeup",
 };
 
 export const catalog: CatalogItem[] = [
@@ -28,6 +30,8 @@ export const catalog: CatalogItem[] = [
     transaksi: "sewa",
     harga: 3000000,
     verif: false,
+    published: true,
+    rating: 4,
     foto: "katalog-01.jpg",
   },
   {
@@ -37,6 +41,8 @@ export const catalog: CatalogItem[] = [
     transaksi: "sewa",
     harga: 2000000,
     verif: false,
+    published: true,
+    rating: 4,
     foto: "katalog-02.jpg",
   },
   {
@@ -46,6 +52,8 @@ export const catalog: CatalogItem[] = [
     transaksi: "sewa",
     harga: 2500000,
     verif: false,
+    published: true,
+    rating: 4,
     foto: "katalog-03.jpg",
   },
   {
@@ -55,6 +63,8 @@ export const catalog: CatalogItem[] = [
     transaksi: "sewa",
     harga: 1500000,
     verif: false,
+    published: true,
+    rating: 4,
     foto: "katalog-04.jpg",
   },
   {
@@ -64,6 +74,8 @@ export const catalog: CatalogItem[] = [
     transaksi: "beli",
     harga: 4000000,
     verif: false,
+    published: true,
+    rating: 4,
     foto: "karya-01.jpg",
   },
   {
@@ -73,6 +85,8 @@ export const catalog: CatalogItem[] = [
     transaksi: "beli",
     harga: 4000000,
     verif: false,
+    published: true,
+    rating: 4,
     foto: "karya-05.jpg",
   },
   {
@@ -82,6 +96,8 @@ export const catalog: CatalogItem[] = [
     transaksi: "beli",
     harga: 4000000,
     verif: false,
+    published: true,
+    rating: 4,
     foto: "karya-06.jpg",
   },
   {
@@ -91,6 +107,8 @@ export const catalog: CatalogItem[] = [
     transaksi: "beli",
     harga: 4000000,
     verif: false,
+    published: true,
+    rating: 4,
     foto: "karya-04.jpg",
   },
   {
@@ -100,6 +118,8 @@ export const catalog: CatalogItem[] = [
     transaksi: "beli",
     harga: 1500000,
     verif: false,
+    published: true,
+    rating: 4,
     foto: "rtw-01.jpg",
   },
   {
@@ -109,6 +129,8 @@ export const catalog: CatalogItem[] = [
     transaksi: "beli",
     harga: 1500000,
     verif: false,
+    published: true,
+    rating: 4,
     foto: "rtw-02.jpg",
   },
   {
@@ -118,6 +140,8 @@ export const catalog: CatalogItem[] = [
     transaksi: "beli",
     harga: 1500000,
     verif: false,
+    published: true,
+    rating: 4,
     foto: "rtw-03.jpg",
   },
   {
@@ -127,6 +151,8 @@ export const catalog: CatalogItem[] = [
     transaksi: "beli",
     harga: 1500000,
     verif: false,
+    published: true,
+    rating: 4,
     foto: "rtw-04.jpg",
   },
   {

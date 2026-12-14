@@ -6,6 +6,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { editorialImages } from "@/data/gallery";
 import { bonusWedding, bundling, wedding, woServices } from "@/data/packages";
+import { publicWeddingPackage } from "@/data/public-listings";
 import { formatRupiah, priceLabel } from "@/lib/price";
 import { pageMetadata } from "@/lib/seo";
 
@@ -30,6 +31,56 @@ export default function WeddingPage() {
         </ConsultationButton>
         <Link href="/kontak#booking" className="button button--outline">Tanya Admin</Link>
       </PageHero>
+
+      <section
+        className="section section--cream"
+        id="paket-wedding-website"
+      >
+        <div className="container">
+          <div className="section-top">
+            <SectionHeading
+              eyebrow="Paket Wedding"
+              title={
+                <>
+                  Akad dan resepsi
+                  <br />
+                  dalam satu <em>rangkaian</em>.
+                </>
+              }
+              description="Paket yang tercantum pada website Dinar, dengan makeup, busana pengantin, keluarga, dan kembar mayang."
+            />
+          </div>
+          <div className="public-wedding-package">
+            <div className="public-wedding-package__summary">
+              <p className="eyebrow">{publicWeddingPackage.nama}</p>
+              <h3>{publicWeddingPackage.rangkaian}</h3>
+              <p className="public-wedding-package__price">
+                {priceLabel(publicWeddingPackage)}
+              </p>
+              <p className="public-wedding-package__note">
+                Harga tercantum pada website Dinar; jadwal dan rincian akhir
+                dikonfirmasi admin.
+              </p>
+              <ConsultationButton
+                type="wedding"
+                prefill={{ pilih: "Paket Wedding Rp9.000.000" }}
+                className="button button--solid"
+              >
+                Pesan Paket Wedding
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </ConsultationButton>
+            </div>
+            <ul className="public-wedding-package__list">
+              {publicWeddingPackage.fasilitas.map((facility) => (
+                <li key={facility}>
+                  <Check size={15} aria-hidden="true" />
+                  {facility}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
 
       <section className="section section--forest" id="by-owner">
         <div className="container">

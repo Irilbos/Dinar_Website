@@ -54,33 +54,39 @@ Data utama berada di `src/data/`:
 - `packages.ts` — paket wedding, bundling, dan paket sewa busana
 - `pricing.ts` — jahit, payet, sewa per item, dan ringkasan ketentuan jahit
 - `catalog.ts` — katalog busana dan kategori
+- `public-listings.ts` — harga publik tambahan, Paket Wedding/Wisuda, dan katalog makeup
 - `gallery.ts` — karya, looks, foto editorial, dan teks alternatif
 
 Setelah mengubah data bisnis, jalankan `npm run data:check`. Skrip parity
-memastikan nilai migrasi tetap sama dengan data asli yang diarsipkan.
+memastikan semua bidang sumber dan urutannya tetap sama; metadata tambahan
+seperti harga publik dan rating dapat disimpan tanpa mengubah arsip.
 
 ### Aturan harga
 
-- Harga hanya ditampilkan sebagai harga pasti jika `verif: true` dan `harga`
+- Harga ditampilkan jika `verif: true` atau `published: true`, dan `harga`
   berupa angka.
-- Jika harga belum terverifikasi, pengunjung melihat “Cek Harga” atau
-  “Minta Penawaran”; angka internal tetap dipertahankan.
+- `published: true` menandai harga yang tercantum pada website publik Dinar;
+  angka tersebut tetap berbeda dari status verifikasi sumber. Harga akhir,
+  jadwal, dan ketersediaan dikonfirmasi admin.
+- Jika harga tidak terverifikasi dan tidak tercantum secara publik, pengunjung
+  melihat “Cek Harga” atau “Minta Penawaran”; angka internal tetap dipertahankan.
 - `tayang: false` menyembunyikan karya dari tampilan yang menghormati status itu.
-- `mulai: true` memberi awalan “Mulai” pada harga terverifikasi.
+- `mulai: true` memberi awalan “Mulai” pada harga yang ditampilkan.
 - Untuk tabel payet, angka selalu ditampilkan sebagai “Mulai Rp…”, `"tanya"`
   sebagai “Minta Penawaran”, dan `null` tidak ditawarkan.
-- Item BL-01 tetap satu-satunya katalog dengan harga terverifikasi sesuai sumber.
+- BL-01 tetap satu-satunya katalog dengan harga `verif: true` pada sumber arsip.
 
-Jangan masukkan harga, ulasan, stok, atau detail layanan yang belum dikonfirmasi
-Dinar. Harga katalog dan sewa yang belum diverifikasi harus tetap berupa
-permintaan konfirmasi.
+Harga dan rating katalog yang ditampilkan berasal dari website Dinar yang
+diaudit; jangan menambah ulasan, stok, atau detail layanan yang tidak tercantum
+atau belum dikonfirmasi.
 
 ## Foto dan aset
 
 Foto Dinar yang dipakai situs berada di `public/images/`. Gunakan nama file
 huruf kecil tanpa spasi, lalu rujuk dari `src/data/gallery.ts` atau properti
-`foto` katalog. Foto yang tidak tersedia dibiarkan kosong agar komponen
-menampilkan placeholder editorial, bukan tautan gambar rusak atau stok foto.
+`foto` katalog. Foto katalog yang belum tersedia menggunakan
+`public/images/notdone.png`; foto editorial yang belum tersedia memakai
+placeholder bawaan, bukan tautan rusak atau stok foto.
 
 Alt text foto editorial disimpan bersama pemetaan foto di `gallery.ts`. Untuk
 menghasilkan ulang gambar Open Graph dari foto Dinar lokal:

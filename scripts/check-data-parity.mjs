@@ -24,9 +24,13 @@ function loadData(name) {
     },
   }).outputText;
   const module = { exports: {} };
+  const dataRequire = (specifier) =>
+    specifier.startsWith("@/data/")
+      ? loadData(specifier.slice("@/data/".length))
+      : require(specifier);
   new Function("exports", "require", "module", compiled)(
     module.exports,
-    require,
+    dataRequire,
     module,
   );
   return module.exports;
@@ -78,10 +82,34 @@ const sourceTerms = source.istilah.map(({ ...term }) => ({
 }));
 checks.push(["istilah busana", sourceTerms, services.istilah]);
 
+function assertSourceParity(actual, expected, path) {
+  if (Array.isArray(expected)) {
+    assert.ok(Array.isArray(actual), `${path} should remain an array`);
+    assert.equal(actual.length, expected.length, `${path} length changed`);
+    expected.forEach((value, index) =>
+      assertSourceParity(actual[index], value, `${path}[${index}]`),
+    );
+    return;
+  }
+
+  if (expected !== null && typeof expected === "object") {
+    assert.ok(
+      actual !== null && typeof actual === "object" && !Array.isArray(actual),
+      `${path} should remain an object`,
+    );
+    for (const [key, value] of Object.entries(expected)) {
+      assertSourceParity(actual[key], value, `${path}.${key}`);
+    }
+    return;
+  }
+
+  assert.strictEqual(actual, expected, `${path} changed`);
+}
+
 let failures = 0;
 for (const [label, expected, actual] of checks) {
   try {
-    assert.deepStrictEqual(actual, expected);
+    assertSourceParity(actual, expected, label);
     console.log(`PASS ${label}`);
   } catch (error) {
     failures += 1;
@@ -103,9 +131,11 @@ const editorialRefs = Object.values(gallery.editorialImages).flatMap((value) =>
 );
 const imageRefs = [
   ...catalogData.catalog.map((item) => item.foto),
+  ...loadData("public-listings").makeupCatalog.map((item) => item.foto),
   ...gallery.works.map((work) => work.foto),
   ...gallery.looks.flatMap((look) => look.foto),
   ...editorialRefs,
+  "notdone.png",
 ]
   .filter(Boolean)
   .map((file) => file.replace(/^\/images\//, ""));

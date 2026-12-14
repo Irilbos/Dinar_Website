@@ -7,8 +7,13 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { ArrowUpRight, Search, X } from "lucide-react";
-import { catalog, catalogCategories, transactionLabels } from "@/data/catalog";
+import { ArrowUpRight, Search, Star, X } from "lucide-react";
+import {
+  catalog,
+  catalogCategories,
+  transactionLabels,
+} from "@/data/catalog";
+import { makeupCatalog } from "@/data/public-listings";
 import { looks } from "@/data/gallery";
 import { ConsultationButton } from "@/components/forms/ConsultationButton";
 import { Photo } from "@/components/ui/Photo";
@@ -23,6 +28,10 @@ const categories: { id: CatalogCategory | "all"; label: string }[] = [
   })),
 ];
 
+const allCatalogItems = [...catalog, ...makeupCatalog];
+
+type CatalogView = CatalogCategory | "all" | "makeup-gallery";
+
 function isCategory(value: string): value is CatalogCategory {
   return value in catalogCategories;
 }
@@ -36,11 +45,28 @@ function getHash() {
   return window.location.hash;
 }
 
-function categoryFromHash(hashValue: string): CatalogCategory | "all" | "makeup" {
+function categoryFromHash(hashValue: string): CatalogView {
   const hash = decodeURIComponent(hashValue.slice(1));
+  if (hash === "makeup") return "makeup-gallery";
+  if (hash === "makeup-products") return "makeup";
   if (isCategory(hash)) return hash;
-  if (hash === "makeup") return "makeup";
   return "all";
+}
+
+function ProductRating({ value }: { value: number }) {
+  return (
+    <span className="catalog-rating" aria-label={`Rating ${value} dari 5`}>
+      {Array.from({ length: 5 }, (_, index) => (
+        <Star
+          key={index}
+          size={11}
+          fill={index < value ? "currentColor" : "none"}
+          aria-hidden="true"
+        />
+      ))}
+      <span>{value}/5</span>
+    </span>
+  );
 }
 
 export function CatalogBrowser() {
@@ -49,9 +75,16 @@ export function CatalogBrowser() {
   const hashValue = useSyncExternalStore(subscribeToHash, getHash, () => "");
   const hash = decodeURIComponent(hashValue.slice(1));
   const selected =
-    catalog.find((item) => item.kode.toLowerCase() === hash.toLowerCase()) ??
-    null;
+    allCatalogItems.find(
+      (item) => item.kode.toLowerCase() === hash.toLowerCase(),
+    ) ?? null;
   const category = selected?.kategori ?? categoryFromHash(hashValue);
+  const selectedImage = selected?.foto
+    ? `/images/${selected.foto}`
+    : "/images/notdone.png";
+  const selectedImageAlt = selected?.foto
+    ? `${selected.nama}, koleksi Dinar Weddover`
+    : `Foto ${selected?.nama ?? "koleksi"} belum tersedia`;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -62,9 +95,10 @@ export function CatalogBrowser() {
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("id");
-    return catalog.filter((item) => {
+    return allCatalogItems.filter((item) => {
       const inCategory =
-        category === "all" || category === "makeup" || item.kategori === category;
+        category === "all" ||
+        (category !== "makeup-gallery" && item.kategori === category);
       const matches =
         !normalized ||
         `${item.kode} ${item.nama} ${catalogCategories[item.kategori]}`
@@ -75,7 +109,12 @@ export function CatalogBrowser() {
   }, [category, query]);
 
   function chooseCategory(value: CatalogCategory | "all") {
-    const hash = value === "all" ? "katalog" : value;
+    const hash =
+      value === "all"
+        ? "katalog"
+        : value === "makeup"
+          ? "makeup-products"
+          : value;
     window.history.replaceState(null, "", `#${hash}`);
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   }
@@ -109,8 +148,8 @@ export function CatalogBrowser() {
           ))}
           <button
             type="button"
-            className={`filter-chip${category === "makeup" ? " is-active" : ""}`}
-            aria-pressed={category === "makeup"}
+            className={`filter-chip${category === "makeup-gallery" ? " is-active" : ""}`}
+            aria-pressed={category === "makeup-gallery"}
             onClick={() => {
               window.history.replaceState(null, "", "#makeup");
               window.dispatchEvent(new HashChangeEvent("hashchange"));
@@ -131,7 +170,7 @@ export function CatalogBrowser() {
         </label>
       </div>
 
-      {category === "makeup" ? (
+      {category === "makeup-gallery" ? (
         <div className="catalog-grid catalog-grid--gallery">
           {looks.map((look, index) => (
             <article className="catalog-card" key={look.nama}>
@@ -162,19 +201,20 @@ export function CatalogBrowser() {
                   onClick={() => openItem(item)}
                   aria-label={`Lihat detail ${item.kode}, ${item.nama}`}
                 >
-                  {item.foto ? (
-                    <Photo
-                      src={`/images/${item.foto}`}
-                      alt={`${item.nama}, koleksi Dinar Weddover`}
-                      ratio={index % 3 === 1 ? "3 / 4" : "4 / 5"}
-                      sizes="(min-width: 1024px) 25vw, 50vw"
-                    />
-                  ) : (
-                    <span className="catalog-placeholder">
-                      <span>Dinar</span>
-                      <small>Foto koleksi tersedia melalui admin</small>
-                    </span>
-                  )}
+                  <Photo
+                    src={
+                      item.foto
+                        ? `/images/${item.foto}`
+                        : "/images/notdone.png"
+                    }
+                    alt={
+                      item.foto
+                        ? `${item.nama}, koleksi Dinar Weddover`
+                        : `Foto ${item.nama} belum tersedia`
+                    }
+                    ratio={index % 3 === 1 ? "3 / 4" : "4 / 5"}
+                    sizes="(min-width: 1024px) 25vw, 50vw"
+                  />
                   <span className="catalog-card__expand">
                     Detail <ArrowUpRight size={15} aria-hidden="true" />
                   </span>
@@ -183,8 +223,9 @@ export function CatalogBrowser() {
                   <div>
                     <span className="catalog-card__code">{item.kode}</span>
                     <h3>{item.nama}</h3>
+                    {item.rating ? <ProductRating value={item.rating} /> : null}
                   </div>
-                  <p>{priceLabel(item)}</p>
+                  <p className="catalog-card__price">{priceLabel(item)}</p>
                 </div>
               </article>
             ))}
@@ -226,19 +267,12 @@ export function CatalogBrowser() {
               <X size={20} aria-hidden="true" />
             </button>
             <div className="catalog-dialog__media">
-              {selected.foto ? (
-                <Photo
-                  src={`/images/${selected.foto}`}
-                  alt={`${selected.nama}, koleksi Dinar Weddover`}
-                  ratio="4 / 5"
-                  sizes="(min-width: 800px) 45vw, 90vw"
-                />
-              ) : (
-                <span className="catalog-placeholder">
-                  <span>Dinar</span>
-                  <small>Foto koleksi tersedia melalui admin</small>
-                </span>
-              )}
+              <Photo
+                src={selectedImage}
+                alt={selectedImageAlt}
+                ratio="4 / 5"
+                sizes="(min-width: 800px) 45vw, 90vw"
+              />
             </div>
             <div className="catalog-dialog__copy">
               <p className="eyebrow">{selected.kode} · {catalogCategories[selected.kategori]}</p>
@@ -246,6 +280,9 @@ export function CatalogBrowser() {
               <p className="catalog-dialog__transaction">
                 {transactionLabels[selected.transaksi]}
               </p>
+              {selected.rating ? (
+                <ProductRating value={selected.rating} />
+              ) : null}
               <p className="catalog-dialog__price">{priceLabel(selected)}</p>
               {selected.kelengkapan ? <p>{selected.kelengkapan}</p> : null}
               {selected.ukuran ? <p>Ukuran: {selected.ukuran}</p> : null}
@@ -253,14 +290,23 @@ export function CatalogBrowser() {
                 <p className="catalog-dialog__verified">
                   Harga tertera: {formatRupiah(selected.harga)}
                 </p>
+              ) : selected.harga && selected.published ? (
+                <p className="catalog-dialog__note">
+                  Harga tercantum di katalog Dinar; jadwal dan ketersediaan
+                  dikonfirmasi admin.
+                </p>
               ) : (
                 <p className="catalog-dialog__note">
                   Harga dan ketersediaan dikonfirmasi admin.
                 </p>
               )}
               <ConsultationButton
-                type="busana"
-                prefill={{ kode: selected.kode }}
+                type={selected.kategori === "makeup" ? "makeup" : "busana"}
+                prefill={
+                  selected.kategori === "makeup"
+                    ? { pilih: selected.nama }
+                    : { kode: selected.kode }
+                }
                 className="button button--solid"
               >
                 Tanyakan koleksi ini

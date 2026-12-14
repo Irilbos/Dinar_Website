@@ -3,9 +3,18 @@ import { ArrowUpRight } from "lucide-react";
 import { ConsultationButton } from "@/components/forms/ConsultationButton";
 import { PageHero } from "@/components/ui/PageHero";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { catalog } from "@/data/catalog";
+import {
+  catalog,
+  catalogCategories,
+  transactionLabels,
+} from "@/data/catalog";
 import { editorialImages } from "@/data/gallery";
 import { bundling, paketBusana, wedding } from "@/data/packages";
+import {
+  makeupCatalog,
+  publicWeddingPackage,
+  publicWisudaPackage,
+} from "@/data/public-listings";
 import { jahit, payet, sewaItem } from "@/data/pricing";
 import { makeupAcara, pengantin, wisuda } from "@/data/services";
 import { formatRupiah, priceLabel, startingPriceLabel } from "@/lib/price";
@@ -65,7 +74,11 @@ function payetRows(type: "minimalis" | "full"): PriceRow[] {
 
 export default function PriceListPage() {
   const maleCatalog = catalog.filter((item) => item.kategori === "pria");
-  const weddingAndBundles = [...wedding, ...bundling];
+  const listedCatalog = [
+    ...catalog.filter((item) => item.kategori !== "pria"),
+    ...makeupCatalog,
+  ];
+  const weddingAndBundles = [publicWeddingPackage, ...wedding, ...bundling];
 
   return (
     <>
@@ -78,7 +91,7 @@ export default function PriceListPage() {
             <em>Weddover.</em>
           </>
         }
-        description="Gunakan daftar ini sebagai titik awal. Harga dengan status terverifikasi ditampilkan sesuai data Dinar; jadwal, ketersediaan, dan harga akhir dikonfirmasi admin."
+        description="Gunakan daftar ini sebagai titik awal. Harga yang tercantum pada katalog Dinar ditampilkan sebagai contoh; jadwal, ketersediaan, dan harga akhir dikonfirmasi admin."
         image={editorialImages.katalogHero}
       >
         <nav className="price-nav" aria-label="Kategori harga">
@@ -87,6 +100,7 @@ export default function PriceListPage() {
             ["pengantin", "Makeup Pengantin"],
             ["acara", "Makeup Acara"],
             ["busana", "Busana"],
+            ["catalog", "Katalog"],
             ["jahit", "Jahit & Payet"],
             ["wedding", "Paket Wedding"],
           ].map(([id, label]) => (
@@ -110,11 +124,18 @@ export default function PriceListPage() {
             </ConsultationButton>
           </div>
           <PriceTable
-            rows={wisuda.map((item) => ({
-              name: `Wisuda ${item.nama}`,
-              detail: item.fasilitas,
-              price: priceLabel(item),
-            }))}
+            rows={[
+              {
+                name: publicWisudaPackage.nama,
+                detail: publicWisudaPackage.fasilitas,
+                price: priceLabel(publicWisudaPackage),
+              },
+              ...wisuda.map((item) => ({
+                name: `Wisuda ${item.nama}`,
+                detail: item.fasilitas,
+                price: priceLabel(item),
+              })),
+            ]}
           />
         </div>
       </section>
@@ -179,7 +200,7 @@ export default function PriceListPage() {
             <SectionHeading
               eyebrow="Sewa & Busana"
               title={<>Koleksi, paket, dan<br /><em>sewa per item</em>.</>}
-              description="Harga dan ketersediaan koleksi sewa perlu dikonfirmasi admin. Harga BL-01 tetap ditampilkan sesuai verifikasi sumber."
+              description="Harga paket dan katalog yang tercantum di website ditampilkan sebagai acuan; stok, ukuran, dan harga akhir dikonfirmasi admin."
             />
             <Link href="/katalog" className="text-link section-top__link">
               Lihat katalog <ArrowUpRight size={15} aria-hidden="true" />
@@ -199,6 +220,23 @@ export default function PriceListPage() {
               name: item.nama,
               detail: item.rincian,
               price: priceLabel(item, "Minta Penawaran"),
+            }))}
+          />
+          <h3 className="price-section-title" id="catalog">
+            Katalog Busana &amp; Riasan
+          </h3>
+          <PriceTable
+            rows={listedCatalog.map((item) => ({
+              name: `${item.kode} · ${item.nama}`,
+              detail: [
+                catalogCategories[item.kategori],
+                transactionLabels[item.transaksi],
+                item.rating ? `Rating ${item.rating}/5` : null,
+                item.kelengkapan,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+              price: priceLabel(item),
             }))}
           />
           <div className="price-columns price-columns--lower">

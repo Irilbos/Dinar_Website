@@ -6,6 +6,7 @@ export const site = {
   description:
     "Makeup pengantin Malang, sewa kebaya, jahit kebaya, dan paket wedding Malang di Dinar Weddover. Cek harga dan konsultasi lewat WhatsApp.",
   url: "https://dinarweddover.com",
+  youtube: "https://www.youtube.com/channel/UCBylfhhGHOLKQ52vTLxT0xg",
   locale: "id_ID",
   city: "Malang",
   region: "Jawa Timur",

@@ -9,6 +9,7 @@ export type FormType =
 export type PriceFields = {
   harga?: number | null;
   verif?: boolean;
+  published?: boolean;
   mulai?: boolean;
   tayang?: boolean;
 };
@@ -37,6 +38,7 @@ export type BundlingPackage = PriceFields & {
 export type ClothingRentalPackage = PriceFields & {
   nama: string;
   rincian: string;
+  publicDetails?: string[];
 };
 
 export type SewingPrice = PriceFields & {
@@ -62,9 +64,15 @@ export type CatalogCategory =
   | "bridesmaids"
   | "among"
   | "rtw"
-  | "pria";
+  | "pria"
+  | "makeup";
 
-export type CatalogTransaction = "sewa" | "sewabaru" | "beli" | "custom";
+export type CatalogTransaction =
+  | "sewa"
+  | "sewabaru"
+  | "beli"
+  | "custom"
+  | "order";
 
 export type CatalogItem = PriceFields & {
   kode: string;
@@ -72,6 +80,7 @@ export type CatalogItem = PriceFields & {
   kategori: CatalogCategory;
   transaksi: CatalogTransaction;
   foto: string;
+  rating?: number;
   kelengkapan?: string;
   ukuran?: string;
 };
@@ -127,5 +136,6 @@ export type Highlight = {
   label: string;
   price: PriceFields;
   href: string;
+  detail?: string;
   ask?: string;
 };

@@ -145,9 +145,9 @@ export const serviceHighlights = [
   },
   {
     number: "03",
-    title: "Kebaya & Busana",
+    title: "Perancang Busana",
     description:
-      "Sewa kebaya dan busana pria dari koleksi, pesan sewa baru, beli siap pakai, atau rancang busana dengan ukuranmu sendiri.",
+      "Rancang kebaya pengantin atau non-pengantin dan busana sehari-hari. Tersedia sewa koleksi, sewa baru, ready-to-wear, serta jahit custom.",
     href: "/layanan/kebaya-busana",
     cta: "Lihat Koleksi",
     icon: "scissors",
@@ -160,5 +160,57 @@ export const serviceHighlights = [
     href: "/paket-wedding",
     cta: "Bandingkan Paket",
     icon: "heart",
+  },
+  {
+    number: "05",
+    title: "Kelas Privat",
+    description:
+      "Berbagi ilmu makeup diri sendiri, makeup wisuda, makeup pengantin, serta kelas privat bagi perancang busana pemula.",
+    href: "/layanan/makeup#kelas",
+    cta: "Lihat kelas privat",
+    icon: "sparkles",
+  },
+  {
+    number: "06",
+    title: "Konsultan Pernikahan",
+    description:
+      "Pengalaman lebih dari 10 tahun untuk memberi edukasi dan pemahaman tentang pernikahan tradisional maupun modern.",
+    href: "/paket-wedding",
+    cta: "Rencanakan acara",
+    icon: "heart",
+  },
+  {
+    number: "07",
+    title: "Konsultan Fashion",
+    description:
+      "Keilmuan dan latar akademik founder membentuk cara Dinar memahami fashion.",
+    href: "/tentang-dinar",
+    cta: "Kenali Dinar",
+    icon: "gem",
+  },
+  {
+    number: "08",
+    title: "Kolaborasi Vendor",
+    description:
+      "Dukungan, referensi, dan kolaborasi vendor untuk mewujudkan kebutuhan wedding dan make over.",
+    href: "/paket-wedding",
+    cta: "Jelajahi layanan",
+    icon: "scissors",
+  },
+] as const;
+
+export const advantages = [
+  {
+    title: "Up to date",
+    description: "Selalu memahami tren dan hal-hal yang sedang diminati.",
+  },
+  {
+    title: "Paham karakter adat",
+    description: "Memahami karakter dan pakem tradisi berbagai adat.",
+  },
+  {
+    title: "Full service",
+    description:
+      "Membantu merangkai kebutuhan wedding dan make over dalam satu layanan.",
   },
 ] as const;
