@@ -12,7 +12,6 @@ export function WhatsAppFloat() {
       aria-label={`Chat WhatsApp Dinar Weddover di ${site.contact.waTampil}`}
     >
       <MessageCircle size={20} strokeWidth={1.8} aria-hidden="true" />
-      <span>WhatsApp</span>
     </a>
   );
 }
