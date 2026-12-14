@@ -1,97 +1,135 @@
-# Dinar Weddover — Website
+# Dinar Weddover
 
-Situs statis (HTML, CSS, JavaScript murni) tanpa build step dan tanpa database.
-Semua konten seperti harga, paket, katalog, dan foto diatur dari satu file: `assets/data.js`.
+Website editorial untuk Dinar Weddover, atelier makeup, kebaya, dan wedding di
+Malang. Dibangun dengan Next.js App Router, React, TypeScript, dan Tailwind CSS.
+Konten konsultasi dikirim melalui WhatsApp; situs ini tidak memiliki backend,
+penyimpanan formulir, atau pembayaran online.
 
-## Menjalankan di laptop
+## Persyaratan
 
-Pintu masuknya hanya **`index.html` di folder root** (sejajar dengan folder `assets`, `katalog`, dst).
+- Node.js 22.x
+- npm
 
-Pilih salah satu cara:
+## Menjalankan lokal
 
-1. **Double-click `index.html`** — langsung terbuka di browser.
-2. **Server lokal** (lebih mirip hosting, URL rapi):
-
-   ```
-   npx serve .
-   ```
-
-   lalu buka alamat yang muncul (biasanya http://localhost:3000).
-3. Ekstensi **Live Server** di VS Code: klik kanan `index.html` → *Open with Live Server*.
-
-> `npm run dev` belum tersedia karena proyek ini tidak punya `package.json`.
-
-Banyaknya file `index.html` bukan duplikat: setiap folder adalah satu halaman, dan
-`index.html` di dalamnya adalah halamannya. Contoh: `katalog/index.html` = halaman
-Katalog, sedangkan `index.html` di root = Beranda. Di hosting, nama `index.html`
-otomatis jadi URL bersih, misalnya `dinarweddover.com/katalog/`.
-
-## Struktur folder
-
+```bash
+npm install
+npm run dev
 ```
-Dinar utero/
-├─ index.html                  Beranda (pintu masuk)
-├─ README.md                   Dokumentasi ini
-├─ assets/
-│  ├─ style.css                Seluruh tampilan
-│  ├─ app.js                   Logika render halaman
-│  ├─ data.js                  SEMUA konten: kontak, harga, paket, katalog, foto
-│  └─ foto/                    Tempat semua foto (belum diisi)
-├─ tentang-dinar/index.html    Tentang Dinar
-├─ layanan/
-│  ├─ makeup/index.html        Layanan makeup
-│  └─ kebaya-busana/index.html Layanan kebaya & busana
-├─ katalog/index.html          Katalog koleksi
-├─ paket-wedding/index.html    Paket wedding
-├─ price-list/index.html       Price list
-└─ kontak/index.html           Kontak & booking
+
+Buka `http://localhost:3000`. Perintah pemeriksaan dan produksi:
+
+```bash
+npm run lint
+npm run typecheck
+npm run data:check
+npm run build
+npm run start
 ```
+
+`npm run start` menyajikan hasil build produksi; jalankan sesudah `npm run build`.
+`npm run data:check` membandingkan data TypeScript dengan salinan sumber statis
+di `legacy/assets/data.js`.
+
+## Halaman
+
+- `/` — beranda dan cuplikan layanan
+- `/tentang-dinar/` — atelier, cara kerja, dan nilai layanan
+- `/layanan/makeup/` — makeup pengantin, wisuda, acara, dan kelas
+- `/layanan/kebaya-busana/` — sewa, sewa baru, ready-to-wear, jahit, dan istilah
+- `/katalog/` — katalog dengan kategori, pencarian, dialog detail, serta hash link
+- `/paket-wedding/` — paket makeup/busana, bundling, dan layanan wedding organizer
+- `/price-list/` — harga jahit, payet, sewa item, dan paket busana
+- `/kontak/` — informasi kontak dan enam jenis formulir konsultasi
+
+URL lama berakhiran `/index.html` dialihkan permanen ke URL App Router yang
+sesuai. Semua halaman menggunakan trailing slash.
 
 ## Mengubah konten
 
-Semua perubahan konten dilakukan di `assets/data.js`:
+Data utama berada di `src/data/`:
 
-| Bagian | Isi |
-|---|---|
-| `kontak` | WhatsApp, email, alamat, Instagram |
-| `foto` | Foto hero, profil, fitting, studio, dan karya |
-| `wisuda`, `pengantin` | Paket makeup |
-| `wedding`, `bundling` | Paket wedding dan bundling |
-| `payet` | Harga payet minimalis / full |
-| `paketBusana`, `sewaItem`, `jahit` | Daftar harga kebaya & busana |
-| `katalog` | Item katalog (kode, kategori, transaksi, harga, foto) |
-| `looks` | Galeri look makeup pengantin |
-| `istilah`, `kebutuhan` | Teks istilah busana dan daftar kebutuhan acara |
+- `site.ts` — kontak, navigasi, testimoni sumber, dan identitas situs
+- `services.ts` — paket makeup, istilah busana, layanan, dan kebutuhan acara
+- `packages.ts` — paket wedding, bundling, dan paket sewa busana
+- `pricing.ts` — jahit, payet, sewa per item, dan ringkasan ketentuan jahit
+- `catalog.ts` — katalog busana dan kategori
+- `gallery.ts` — karya, looks, foto editorial, dan teks alternatif
+
+Setelah mengubah data bisnis, jalankan `npm run data:check`. Skrip parity
+memastikan nilai migrasi tetap sama dengan data asli yang diarsipkan.
 
 ### Aturan harga
 
-- `harga: 350000` → tampil `Rp350.000` jika `verif: true`.
-- `verif: false` → pengunjung melihat "Cek Harga" / "Minta Penawaran".
-- `tayang: false` → item disembunyikan dari halaman.
-- `mulai: true` → tampil "Mulai Rp…".
-- Tulis angka tanpa titik dan tanpa "Rp" (contoh: `350000`, bukan `"Rp350.000"`).
+- Harga hanya ditampilkan sebagai harga pasti jika `verif: true` dan `harga`
+  berupa angka.
+- Jika harga belum terverifikasi, pengunjung melihat “Cek Harga” atau
+  “Minta Penawaran”; angka internal tetap dipertahankan.
+- `tayang: false` menyembunyikan karya dari tampilan yang menghormati status itu.
+- `mulai: true` memberi awalan “Mulai” pada harga terverifikasi.
+- Untuk tabel payet, angka selalu ditampilkan sebagai “Mulai Rp…”, `"tanya"`
+  sebagai “Minta Penawaran”, dan `null` tidak ditawarkan.
+- Item BL-01 tetap satu-satunya katalog dengan harga terverifikasi sesuai sumber.
 
-### Menambah foto
+Jangan masukkan harga, ulasan, stok, atau detail layanan yang belum dikonfirmasi
+Dinar. Harga katalog dan sewa yang belum diverifikasi harus tetap berupa
+permintaan konfirmasi.
 
-1. Simpan file ke `assets/foto/`.
-2. Nama file huruf kecil, tanpa spasi (contoh: `sp-01.jpg`).
-3. Isi field `foto` dengan nama file tersebut, misalnya `foto: "sp-01.jpg"`.
-4. Biarkan kosong (`""`) jika belum ada — situs menampilkan placeholder.
-5. Rekomendasi: sisi terpanjang ±1200 px, format JPG/WebP, ukuran di bawah 300 KB.
+## Foto dan aset
 
-Catatan: `looks` memakai array (`foto: ["a.jpg", "b.jpg"]`); foto pertama menjadi foto utama.
+Foto Dinar yang dipakai situs berada di `public/images/`. Gunakan nama file
+huruf kecil tanpa spasi, lalu rujuk dari `src/data/gallery.ts` atau properti
+`foto` katalog. Foto yang tidak tersedia dibiarkan kosong agar komponen
+menampilkan placeholder editorial, bukan tautan gambar rusak atau stok foto.
 
-## Menambah halaman baru
+Alt text foto editorial disimpan bersama pemetaan foto di `gallery.ts`. Untuk
+menghasilkan ulang gambar Open Graph dari foto Dinar lokal:
 
-1. Buat folder baru (misalnya `galeri/`) lalu `galeri/index.html`.
-2. Salin pola dari halaman yang sudah ada.
-3. Sesuaikan `SITE_ROOT` di bagian bawah file:
-   - halaman root → `""`
-   - satu level (`katalog/`) → `"../"`
-   - dua level (`layanan/makeup/`) → `"../../"`
-4. Tambahkan link menu di semua halaman bila perlu.
+```bash
+node scripts/generate-og.mjs
+```
 
-## Deploy
+Favicon dan metadata sosial tersedia dari `src/app/icon.svg` dan
+`public/og/dinar-weddover.jpg`.
 
-Upload seluruh isi folder ini ke hosting statis (cPanel, Netlify, Vercel, atau GitHub Pages).
-Tidak ada proses build. Pastikan `assets/` ikut ter-upload.
+## Struktur kode
+
+```text
+src/
+  app/          Halaman, layout, metadata, sitemap, robots, CSS
+  components/   Navigasi, formulir, katalog, UI, dan structured data
+  data/         Konten bisnis dan pemetaan media
+  lib/          Harga, SEO, URL WhatsApp, formulir, helper
+  types/        Tipe domain
+public/
+  images/       Foto Dinar untuk website
+  og/           Gambar berbagi sosial
+legacy/         Snapshot website statis sebelum migrasi
+scripts/        Pemeriksaan parity dan generator Open Graph
+```
+
+## Formulir konsultasi
+
+Enam tipe formulir (makeup wisuda/acara, makeup pengantin, busana, jahit/payet,
+wedding, dan kelas) memvalidasi isian di browser, menyusun ringkasan bahasa
+Indonesia, lalu menawarkan salin pesan atau membuka WhatsApp Dinar di
+`6285933133126`. Pengguna tetap menekan tombol kirim di WhatsApp. Data formulir
+tidak disimpan atau dikirim ke server situs.
+
+## Deploy ke Vercel
+
+1. Import repository `Irilbos/Dinar_Website` ke Vercel.
+2. Pilih root directory repository (folder project sudah di root).
+3. Pilih Node.js 22.x pada pengaturan proyek.
+4. Biarkan framework preset Next.js dan perintah build `npm run build`.
+5. Tidak ada environment variable yang diperlukan.
+6. Hubungkan domain hanya melalui pengaturan deployment yang dikelola pemilik.
+
+Build dapat diperiksa lokal dengan `npm run build`; situs memakai Next Image dan
+optimasi gambar Next.js, static generation untuk halaman konten, sitemap,
+robots metadata, Open Graph, dan LocalBusiness/WebSite structured data.
+
+## Arsip
+
+`legacy/` berisi snapshot sumber statis sebelum migrasi. Jangan jadikan file di
+arsip sebagai konten produksi; sumber aplikasi aktif berada di `src/`.
