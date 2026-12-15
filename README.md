@@ -85,9 +85,12 @@ atau belum dikonfirmasi.
 
 Foto Dinar yang dipakai situs berada di `public/images/`. Gunakan nama file
 huruf kecil tanpa spasi, lalu rujuk dari `src/data/gallery.ts` atau properti
-`foto` katalog. Foto katalog yang belum tersedia menggunakan
-`public/images/notdone.png`; foto editorial yang belum tersedia memakai
-placeholder bawaan, bukan tautan rusak atau stok foto.
+`foto` katalog. Tiga listing busana pria dari arsip lama tidak memiliki foto
+produk khusus; pemetaan pendekatan ada di `catalogPhotoFallbacks` pada
+`src/data/catalog.ts` dan perlu diganti saat foto produk tersedia. Foto katalog
+lain yang belum tersedia menggunakan `public/images/notdone.png`; foto editorial
+yang belum tersedia memakai placeholder bawaan, bukan tautan rusak atau stok
+foto.
 
 Hero beranda memakai `public/images/dinar-hero.png` sebagai latar utama.
 Foto katalog tambahan dipetakan pada `src/data/catalog-additions.ts`; foto

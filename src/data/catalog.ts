@@ -201,5 +201,11 @@ export const catalog: CatalogItem[] = [
   },
 ];
 
+export const catalogPhotoFallbacks: Record<string, string> = {
+  "BH-01": "busana-muslim-hitam.jpg",
+  "BW-01": "dinar-hero.png",
+  "BL-01": "kebaya-pengantin-merah-adat.jpg",
+};
+
 export const makeupGalleryFilter = "makeup";
 export const makeupGalleryLabel = "Galeri Makeup";

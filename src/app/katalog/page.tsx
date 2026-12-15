@@ -32,7 +32,7 @@ export default function CatalogPage() {
               <p className="eyebrow">Koleksi Dinar Weddover</p>
               <h2 className="section-title">Pilih, simpan kodenya, lalu tanyakan.</h2>
               <p className="section-description">
-                Harga dan rating yang tercantum di katalog Dinar ditampilkan apa adanya. Foto yang belum tersedia memakai penanda, bukan gambar rekaan.
+                Harga dan rating yang tercantum di katalog Dinar ditampilkan apa adanya. Untuk koleksi tanpa foto produk khusus, ditampilkan foto referensi Dinar.
               </p>
             </div>
           </div>

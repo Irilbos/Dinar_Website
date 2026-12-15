@@ -131,6 +131,7 @@ const editorialRefs = Object.values(gallery.editorialImages).flatMap((value) =>
 );
 const imageRefs = [
   ...catalogData.catalog.map((item) => item.foto),
+  ...Object.values(catalogData.catalogPhotoFallbacks),
   ...loadData("catalog-additions").catalogAdditions.map((item) => item.foto),
   ...loadData("public-listings").makeupCatalog.map((item) => item.foto),
   ...gallery.works.map((work) => work.foto),
@@ -150,4 +151,19 @@ if (missingImages.length) {
   process.exitCode = 1;
 } else {
   console.log(`PASS image references (${new Set(imageRefs).size} files)`);
+}
+
+const catalogItemsWithoutPhotos = catalogData.catalog
+  .filter(
+    (item) => !item.foto && !catalogData.catalogPhotoFallbacks[item.kode],
+  )
+  .map((item) => item.kode);
+
+if (catalogItemsWithoutPhotos.length) {
+  console.error(
+    `Catalog items without a photo or fallback: ${catalogItemsWithoutPhotos.join(", ")}`,
+  );
+  process.exitCode = 1;
+} else {
+  console.log("PASS catalog photo mappings");
 }

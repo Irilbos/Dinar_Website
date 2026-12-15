@@ -51,7 +51,7 @@ export const catalogAdditions: CatalogItem[] = [
     transaksi: "sewa",
     harga: null,
     verif: false,
-    foto: "kebaya-pengantin-hijau-velvet.jpg",
+    foto: "karya-07.jpg",
   },
   {
     kode: "SP-10",
@@ -87,7 +87,7 @@ export const catalogAdditions: CatalogItem[] = [
     transaksi: "sewa",
     harga: null,
     verif: false,
-    foto: "kebaya-pengantin-merah-adat.jpg",
+    foto: "katalog-07.jpg",
   },
   {
     kode: "AM-01",
@@ -96,7 +96,7 @@ export const catalogAdditions: CatalogItem[] = [
     transaksi: "sewa",
     harga: null,
     verif: false,
-    foto: "kebaya-hijab-merah-batik.jpg",
+    foto: "katalog-08.jpg",
   },
   {
     kode: "KW-02",

@@ -11,6 +11,7 @@ import { ArrowUpRight, Search, Star, X } from "lucide-react";
 import {
   catalog,
   catalogCategories,
+  catalogPhotoFallbacks,
   transactionLabels,
 } from "@/data/catalog";
 import { catalogAdditions } from "@/data/catalog-additions";
@@ -70,6 +71,17 @@ function ProductRating({ value }: { value: number }) {
   );
 }
 
+function catalogPhoto(item: CatalogItem): string | null {
+  const filename = item.foto || catalogPhotoFallbacks[item.kode];
+  return filename ? `/images/${filename}` : null;
+}
+
+function catalogPhotoAlt(item: CatalogItem): string {
+  return item.foto
+    ? `${item.nama}, koleksi Dinar Weddover`
+    : `Foto referensi Dinar Weddover untuk ${item.nama}`;
+}
+
 export function CatalogBrowser() {
   const [query, setQuery] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -80,12 +92,10 @@ export function CatalogBrowser() {
       (item) => item.kode.toLowerCase() === hash.toLowerCase(),
     ) ?? null;
   const category = selected?.kategori ?? categoryFromHash(hashValue);
-  const selectedImage = selected?.foto
-    ? `/images/${selected.foto}`
-    : "/images/notdone.png";
-  const selectedImageAlt = selected?.foto
-    ? `${selected.nama}, koleksi Dinar Weddover`
-    : `Foto ${selected?.nama ?? "koleksi"} belum tersedia`;
+  const selectedImage = selected ? catalogPhoto(selected) : null;
+  const selectedImageAlt = selected
+    ? catalogPhotoAlt(selected)
+    : "Foto koleksi Dinar Weddover";
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -194,42 +204,37 @@ export function CatalogBrowser() {
             {filtered.length} koleksi
           </p>
           <div className="catalog-grid">
-            {filtered.map((item, index) => (
-              <article className="catalog-card" key={item.kode} id={item.kode}>
-                <button
-                  type="button"
-                  className="catalog-card__open"
-                  onClick={() => openItem(item)}
-                  aria-label={`Lihat detail ${item.kode}, ${item.nama}`}
-                >
-                  <Photo
-                    src={
-                      item.foto
-                        ? `/images/${item.foto}`
-                        : "/images/notdone.png"
-                    }
-                    alt={
-                      item.foto
-                        ? `${item.nama}, koleksi Dinar Weddover`
-                        : `Foto ${item.nama} belum tersedia`
-                    }
-                    ratio={index % 3 === 1 ? "3 / 4" : "4 / 5"}
-                    sizes="(min-width: 1024px) 25vw, 50vw"
-                  />
-                  <span className="catalog-card__expand">
-                    Detail <ArrowUpRight size={15} aria-hidden="true" />
-                  </span>
-                </button>
-                <div className="catalog-card__caption">
-                  <div>
-                    <span className="catalog-card__code">{item.kode}</span>
-                    <h3>{item.nama}</h3>
-                    {item.rating ? <ProductRating value={item.rating} /> : null}
+            {filtered.map((item, index) => {
+              const image = catalogPhoto(item);
+              return (
+                <article className="catalog-card" key={item.kode} id={item.kode}>
+                  <button
+                    type="button"
+                    className="catalog-card__open"
+                    onClick={() => openItem(item)}
+                    aria-label={`Lihat detail ${item.kode}, ${item.nama}`}
+                  >
+                    <Photo
+                      src={image}
+                      alt={catalogPhotoAlt(item)}
+                      ratio={index % 3 === 1 ? "3 / 4" : "4 / 5"}
+                      sizes="(min-width: 1024px) 25vw, 50vw"
+                    />
+                    <span className="catalog-card__expand">
+                      Detail <ArrowUpRight size={15} aria-hidden="true" />
+                    </span>
+                  </button>
+                  <div className="catalog-card__caption">
+                    <div>
+                      <span className="catalog-card__code">{item.kode}</span>
+                      <h3>{item.nama}</h3>
+                      {item.rating ? <ProductRating value={item.rating} /> : null}
+                    </div>
+                    <p className="catalog-card__price">{priceLabel(item)}</p>
                   </div>
-                  <p className="catalog-card__price">{priceLabel(item)}</p>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
           {filtered.length === 0 ? (
             <p className="catalog-empty">Tidak ada koleksi yang cocok dengan pencarianmu.</p>
