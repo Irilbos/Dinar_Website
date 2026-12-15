@@ -54,6 +54,7 @@ Data utama berada di `src/data/`:
 - `packages.ts` — paket wedding, bundling, dan paket sewa busana
 - `pricing.ts` — jahit, payet, sewa per item, dan ringkasan ketentuan jahit
 - `catalog.ts` — katalog busana dan kategori
+- `catalog-additions.ts` — koleksi tambahan dari aset foto terbaru
 - `public-listings.ts` — harga publik tambahan, Paket Wedding/Wisuda, dan katalog makeup
 - `gallery.ts` — karya, looks, foto editorial, dan teks alternatif
 
@@ -87,6 +88,10 @@ huruf kecil tanpa spasi, lalu rujuk dari `src/data/gallery.ts` atau properti
 `foto` katalog. Foto katalog yang belum tersedia menggunakan
 `public/images/notdone.png`; foto editorial yang belum tersedia memakai
 placeholder bawaan, bukan tautan rusak atau stok foto.
+
+Hero beranda memakai `public/images/dinar-hero.png` sebagai latar utama.
+Foto katalog tambahan dipetakan pada `src/data/catalog-additions.ts`; foto
+`karya` dan katalog lama tetap tersimpan dan dapat digunakan pada bagian lain.
 
 Alt text foto editorial disimpan bersama pemetaan foto di `gallery.ts`. Untuk
 menghasilkan ulang gambar Open Graph dari foto Dinar lokal:

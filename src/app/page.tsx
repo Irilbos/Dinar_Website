@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -34,6 +35,15 @@ export default function HomePage() {
   return (
     <>
       <section className="home-hero">
+        <Image
+          className="home-hero__background"
+          src="/images/dinar-hero.png"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+        />
+        <div className="home-hero__overlay" aria-hidden="true" />
         <div className="container home-hero__grid">
           <Reveal className="home-hero__copy">
             <p className="eyebrow">
@@ -45,7 +55,7 @@ export default function HomePage() {
             </h1>
             <p className="home-hero__description">
               Dinar Weddover menyatukan makeup pengantin, kebaya, dan kebutuhan
-              wedding dalam satu atelier di Malang. Datang dengan ceritamu, kami
+              wedding dalam satu layanan di Malang. Datang dengan ceritamu, kami
               bantu merangkainya menjadi look yang terasa paling kamu.
             </p>
             <div className="home-hero__actions">
@@ -77,37 +87,6 @@ export default function HomePage() {
             </dl>
           </Reveal>
 
-          <Reveal className="home-hero__media" delay={120}>
-            <div className="home-hero__main">
-              <Photo
-                src={editorialImages.heroMain.src}
-                alt={editorialImages.heroMain.alt}
-                ratio="4 / 5"
-                sizes="(min-width: 1024px) 42vw, 90vw"
-                priority
-              />
-            </div>
-            <div className="home-hero__detail">
-              <Photo
-                src={editorialImages.heroDetail.src}
-                alt={editorialImages.heroDetail.alt}
-                ratio="3 / 4"
-                sizes="(min-width: 1024px) 18vw, 42vw"
-              />
-            </div>
-            <div className="home-hero__badge">
-              <span className="home-hero__badge-mark" aria-hidden="true">
-                D
-              </span>
-              <span>
-                By appointment
-                <small>Malang, Jawa Timur</small>
-              </span>
-            </div>
-            <p className="home-hero__caption">
-              Riasan &amp; busana pengantin · Dinar Weddover
-            </p>
-          </Reveal>
         </div>
 
         <div className="home-hero__ribbon">

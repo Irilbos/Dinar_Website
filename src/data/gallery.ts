@@ -30,14 +30,6 @@ export const image = (file: string, alt: string): EditorialImage => ({
 });
 
 export const editorialImages = {
-  heroMain: image(
-    "karya-06.jpg",
-    "Pengantin dengan busana putih dan sentuhan emas di pelaminan, riasan Dinar Weddover Malang",
-  ),
-  heroDetail: image(
-    "katalog-04.jpg",
-    "Close-up riasan pengantin dengan mahkota kristal dan busana pink",
-  ),
   aboutMain: image(
     "karya-05.jpg",
     "Proses merias pengantin dengan kebaya merah bersama Dinar Weddover",

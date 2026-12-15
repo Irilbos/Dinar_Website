@@ -136,6 +136,7 @@ const imageRefs = [
   ...gallery.works.map((work) => work.foto),
   ...gallery.looks.flatMap((look) => look.foto),
   ...editorialRefs,
+  "dinar-hero.png",
   "notdone.png",
 ]
   .filter(Boolean)

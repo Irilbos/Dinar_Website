@@ -49,7 +49,13 @@ export function SiteHeader() {
   }, [servicesOpen]);
 
   return (
-    <header className={cn("site-header", scrolled && "is-scrolled")}>
+    <header
+      className={cn(
+        "site-header",
+        pathname === "/" && "site-header--overlay",
+        scrolled && "is-scrolled",
+      )}
+    >
       <div className="container site-header__inner">
         <Link href="/" className="brand" aria-label="Dinar Weddover, beranda">
           <span className="brand__mark" aria-hidden="true">
