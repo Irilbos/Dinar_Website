@@ -37,7 +37,7 @@ di `legacy/assets/data.js`.
 - `/tentang-dinar/` — atelier, cara kerja, dan nilai layanan
 - `/layanan/makeup/` — makeup pengantin, wisuda, acara, dan kelas
 - `/layanan/kebaya-busana/` — sewa, sewa baru, ready-to-wear, jahit, dan istilah
-- `/katalog/` — katalog dengan kategori, pencarian, dialog detail, serta hash link
+- `/katalog/` — katalog dengan kategori, pencarian, pengurutan, dialog detail, serta hash link
 - `/paket-wedding/` — paket makeup/busana, bundling, dan layanan wedding organizer
 - `/price-list/` — harga jahit, payet, sewa item, dan paket busana
 - `/kontak/` — informasi kontak dan enam jenis formulir konsultasi
@@ -76,6 +76,10 @@ seperti harga publik dan rating dapat disimpan tanpa mengubah arsip.
 - Untuk tabel payet, angka selalu ditampilkan sebagai “Mulai Rp…”, `"tanya"`
   sebagai “Minta Penawaran”, dan `null` tidak ditawarkan.
 - BL-01 tetap satu-satunya katalog dengan harga `verif: true` pada sumber arsip.
+- Urutan katalog dapat dipilih berdasarkan kategori/kode, nama, atau harga;
+  harga terverifikasi selalu mendahului harga yang belum terverifikasi.
+- KW-01, BH-01, dan BW-01 disembunyikan dari katalog publik tanpa menghapus
+  data sumbernya.
 
 Harga dan rating katalog yang ditampilkan berasal dari website Dinar yang
 diaudit; jangan menambah ulasan, stok, atau detail layanan yang tidak tercantum
@@ -85,12 +89,12 @@ atau belum dikonfirmasi.
 
 Foto Dinar yang dipakai situs berada di `public/images/`. Gunakan nama file
 huruf kecil tanpa spasi, lalu rujuk dari `src/data/gallery.ts` atau properti
-`foto` katalog. Tiga listing busana pria dari arsip lama tidak memiliki foto
+`foto` katalog. BH-01, BW-01, dan BL-01 dari arsip lama tidak memiliki foto
 produk khusus; pemetaan pendekatan ada di `catalogPhotoFallbacks` pada
-`src/data/catalog.ts` dan perlu diganti saat foto produk tersedia. Foto katalog
-lain yang belum tersedia menggunakan `public/images/notdone.png`; foto editorial
-yang belum tersedia memakai placeholder bawaan, bukan tautan rusak atau stok
-foto.
+`src/data/catalog.ts`. BH-01 dan BW-01 disembunyikan dari katalog publik, tetapi
+data dan pemetaannya dipertahankan; BL-01 tetap ditampilkan. Foto katalog lain
+yang belum tersedia menggunakan `public/images/notdone.png`; foto editorial yang
+belum tersedia memakai placeholder bawaan, bukan tautan rusak atau stok foto.
 
 Hero beranda memakai `public/images/dinar-hero.png` sebagai latar utama.
 Foto katalog tambahan dipetakan pada `src/data/catalog-additions.ts`; foto

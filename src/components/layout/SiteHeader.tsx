@@ -136,7 +136,7 @@ export function SiteHeader() {
             rel="noopener noreferrer"
             aria-label="Instagram Dinar Weddover"
           >
-            <InstagramIcon size={17} />
+            <InstagramIcon size={20} />
           </a>
           <Link
             href="/kontak#booking"
@@ -157,6 +157,15 @@ export function SiteHeader() {
           </button>
         </div>
       </div>
+
+      <button
+        type="button"
+        className="mobile-nav__backdrop"
+        aria-label="Tutup menu"
+        tabIndex={-1}
+        hidden={!mobileOpen}
+        onClick={() => setMobileOpen(false)}
+      />
 
       <div
         id="mobile-navigation"

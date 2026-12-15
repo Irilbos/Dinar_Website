@@ -30,9 +30,22 @@ const categories: { id: CatalogCategory | "all"; label: string }[] = [
   })),
 ];
 
-const allCatalogItems = [...catalog, ...catalogAdditions, ...makeupCatalog];
+const hiddenCatalogCodes = new Set(["KW-01", "BH-01", "BW-01"]);
+const allCatalogItems = [...catalog, ...catalogAdditions, ...makeupCatalog].filter(
+  (item) => !hiddenCatalogCodes.has(item.kode),
+);
 
 type CatalogView = CatalogCategory | "all" | "makeup-gallery";
+type CatalogSort = "category" | "name" | "price-asc" | "price-desc";
+
+function isCatalogSort(value: string): value is CatalogSort {
+  return (
+    value === "category" ||
+    value === "name" ||
+    value === "price-asc" ||
+    value === "price-desc"
+  );
+}
 
 function isCategory(value: string): value is CatalogCategory {
   return value in catalogCategories;
@@ -84,6 +97,7 @@ function catalogPhotoAlt(item: CatalogItem): string {
 
 export function CatalogBrowser() {
   const [query, setQuery] = useState("");
+  const [sortBy, setSortBy] = useState<CatalogSort>("category");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const hashValue = useSyncExternalStore(subscribeToHash, getHash, () => "");
   const hash = decodeURIComponent(hashValue.slice(1));
@@ -106,7 +120,7 @@ export function CatalogBrowser() {
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("id");
-    return allCatalogItems.filter((item) => {
+    const items = allCatalogItems.filter((item) => {
       const inCategory =
         category === "all" ||
         (category !== "makeup-gallery" && item.kategori === category);
@@ -117,7 +131,43 @@ export function CatalogBrowser() {
           .includes(normalized);
       return inCategory && matches;
     });
-  }, [category, query]);
+    const categoryOrder = Object.keys(catalogCategories);
+    const categoryIndex = (item: CatalogItem) =>
+      categoryOrder.indexOf(item.kategori);
+    const verifiedPrice = (item: CatalogItem) =>
+      item.verif && typeof item.harga === "number" ? item.harga : null;
+    const codeOrder = (left: CatalogItem, right: CatalogItem) =>
+      left.kode.localeCompare(right.kode, "id", {
+        numeric: true,
+        sensitivity: "base",
+      });
+
+    return items.sort((left, right) => {
+      if (sortBy === "name") {
+        return (
+          left.nama.localeCompare(right.nama, "id", {
+            sensitivity: "base",
+          }) || codeOrder(left, right)
+        );
+      }
+
+      if (sortBy === "price-asc" || sortBy === "price-desc") {
+        const leftPrice = verifiedPrice(left);
+        const rightPrice = verifiedPrice(right);
+        if (leftPrice === null && rightPrice !== null) return 1;
+        if (leftPrice !== null && rightPrice === null) return -1;
+        if (leftPrice !== null && rightPrice !== null && leftPrice !== rightPrice) {
+          return sortBy === "price-asc"
+            ? leftPrice - rightPrice
+            : rightPrice - leftPrice;
+        }
+      }
+
+      return (
+        categoryIndex(left) - categoryIndex(right) || codeOrder(left, right)
+      );
+    });
+  }, [category, query, sortBy]);
 
   function chooseCategory(value: CatalogCategory | "all") {
     const hash =
@@ -169,16 +219,34 @@ export function CatalogBrowser() {
             Galeri Makeup
           </button>
         </div>
-        <label className="catalog-search">
-          <Search size={17} aria-hidden="true" />
-          <span className="visually-hidden">Cari koleksi</span>
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Cari nama atau kode"
-          />
-        </label>
+        <div className="catalog-controls__tools">
+          <label className="catalog-sort">
+            <span>Urutkan</span>
+            <select
+              value={sortBy}
+              onChange={(event) => {
+                if (isCatalogSort(event.currentTarget.value)) {
+                  setSortBy(event.currentTarget.value);
+                }
+              }}
+            >
+              <option value="category">Kategori &amp; kode</option>
+              <option value="name">Nama (A-Z)</option>
+              <option value="price-asc">Harga terendah</option>
+              <option value="price-desc">Harga tertinggi</option>
+            </select>
+          </label>
+          <label className="catalog-search">
+            <Search size={17} aria-hidden="true" />
+            <span className="visually-hidden">Cari koleksi</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Cari nama atau kode"
+            />
+          </label>
+        </div>
       </div>
 
       {category === "makeup-gallery" ? (

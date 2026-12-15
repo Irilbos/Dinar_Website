@@ -51,7 +51,12 @@ export default function HomePage() {
               Makeup · Kebaya · Wedding Atelier, Malang
             </p>
             <h1 className="home-hero__title">
-              Riasan yang <em>personal</em>, busana yang menyimpan cerita.
+              <span className="home-hero__title-line">Riasan yang</span>{" "}
+              <span className="home-hero__title-line">
+                <em>personal</em>, busana
+              </span>{" "}
+              <span className="home-hero__title-line">yang menyimpan</span>{" "}
+              <span className="home-hero__title-line">cerita.</span>
             </h1>
             <p className="home-hero__description">
               Dinar Weddover menyatukan makeup pengantin, kebaya, dan kebutuhan
@@ -90,21 +95,39 @@ export default function HomePage() {
         </div>
 
         <div className="home-hero__ribbon">
-          <div className="container home-hero__ribbon-inner">
-            <span>Makeup Pengantin</span>
-            <span aria-hidden="true">·</span>
-            <span>Kebaya Wisuda</span>
-            <span aria-hidden="true">·</span>
-            <span>Sewa Busana</span>
-            <span aria-hidden="true">·</span>
-            <span>Jahit Custom</span>
-            <span aria-hidden="true">·</span>
-            <span>Wedding Package</span>
-          </div>
+          <nav
+            className="container home-hero__ribbon-inner"
+            aria-label="Navigasi layanan"
+          >
+            <Link
+              href="/layanan/makeup"
+              className="home-hero__ribbon-link"
+            >
+              Makeup Pengantin
+            </Link>
+            <Link
+              href="/layanan/kebaya-busana"
+              className="home-hero__ribbon-link"
+            >
+              Kebaya Wisuda
+            </Link>
+            <Link href="/katalog" className="home-hero__ribbon-link">
+              Sewa Busana
+            </Link>
+            <Link
+              href="/layanan/kebaya-busana"
+              className="home-hero__ribbon-link"
+            >
+              Jahit Custom
+            </Link>
+            <Link href="/paket-wedding" className="home-hero__ribbon-link">
+              Wedding Package
+            </Link>
+          </nav>
         </div>
       </section>
 
-      <section className="section">
+      <section className="section section--services">
         <div className="container">
           <div className="section-top">
             <SectionHeading
