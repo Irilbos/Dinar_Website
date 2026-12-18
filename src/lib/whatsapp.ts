@@ -1,8 +1,11 @@
 import { site } from "@/data/site";
 import type { FormType } from "@/types/content";
 
-export function whatsappLink(message = site.whatsappGreeting): string {
-  return `https://wa.me/${site.contact.wa}?text=${encodeURIComponent(message)}`;
+export function whatsappLink(
+  message = site.whatsappGreeting,
+  phoneNumber = site.contact.wa,
+): string {
+  return `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
 }
 
 export function bookingGreeting(

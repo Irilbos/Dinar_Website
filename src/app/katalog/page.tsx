@@ -3,6 +3,11 @@ import { CatalogBrowser } from "@/components/catalog/CatalogBrowser";
 import { PageHero } from "@/components/ui/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
 import { editorialImages } from "@/data/gallery";
+import { catalog, catalogPhotoFallbacks } from "@/data/catalog";
+import { catalogAdditions } from "@/data/catalog-additions";
+import { makeupCatalog } from "@/data/public-listings";
+import { getPublishedCatalog } from "@/lib/cms/public-catalog";
+import type { CatalogItem } from "@/types/content";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -12,7 +17,15 @@ export const metadata = pageMetadata({
   path: "/katalog/",
 });
 
-export default function CatalogPage() {
+export default async function CatalogPage() {
+  const publishedCatalog = await getPublishedCatalog();
+  const localCatalog: CatalogItem[] = [...catalog, ...catalogAdditions, ...makeupCatalog]
+    .filter((item) => !["KW-01", "BH-01", "BW-01"].includes(item.kode))
+    .map((item) => ({
+      ...item,
+      foto: item.foto || catalogPhotoFallbacks[item.kode] || "",
+    }));
+
   return (
     <>
       <PageHero
@@ -36,7 +49,7 @@ export default function CatalogPage() {
               </p>
             </div>
           </div>
-          <CatalogBrowser />
+          <CatalogBrowser items={publishedCatalog ?? localCatalog} />
         </div>
       </section>
       <section className="section section--cream">

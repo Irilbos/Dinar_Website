@@ -1,12 +1,12 @@
 import { MessageCircle } from "lucide-react";
-import { site } from "@/data/site";
+import type { SiteContent } from "@/data/site";
 import { whatsappLink } from "@/lib/whatsapp";
 
-export function WhatsAppFloat() {
+export function WhatsAppFloat({ site }: { site: SiteContent }) {
   return (
     <a
       className="whatsapp-float"
-      href={whatsappLink()}
+      href={whatsappLink(site.whatsappGreeting, site.contact.wa)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Chat WhatsApp Dinar Weddover di ${site.contact.waTampil}`}

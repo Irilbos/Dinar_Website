@@ -1,6 +1,6 @@
-import { site } from "@/data/site";
+import type { SiteContent } from "@/data/site";
 
-export function StructuredData() {
+export function StructuredData({ site }: { site: SiteContent }) {
   const business = {
     "@context": "https://schema.org",
     "@type": ["BeautySalon", "LocalBusiness"],

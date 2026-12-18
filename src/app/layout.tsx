@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
-import { ConsultationProvider } from "@/components/forms/ConsultationProvider";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 import { WhatsAppFloat } from "@/components/layout/WhatsAppFloat";
 import { StructuredData } from "@/components/seo/StructuredData";
 import { site } from "@/data/site";
+import { getPublicSite } from "@/lib/cms/public-site";
+import "./admin/admin.css";
 import "./globals.css";
 
 const serif = Cormorant_Garamond({
@@ -77,9 +79,10 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const publicSite = await getPublicSite();
   return (
     <html lang="id" className={`${serif.variable} ${sans.variable}`}>
       <body>
@@ -89,13 +92,15 @@ export default function RootLayout({
         <noscript>
           <style>{`#main .reveal{opacity:1 !important;transform:none !important}`}</style>
         </noscript>
-        <ConsultationProvider>
-          <SiteHeader />
-          <main id="main">{children}</main>
-          <SiteFooter />
-          <WhatsAppFloat />
-        </ConsultationProvider>
-        <StructuredData />
+        <SiteChrome
+          header={<SiteHeader site={publicSite} />}
+          footer={<SiteFooter site={publicSite} />}
+          floatingAction={<WhatsAppFloat site={publicSite} />}
+          structuredData={<StructuredData site={publicSite} />}
+          whatsappNumber={publicSite.contact.wa}
+        >
+          {children}
+        </SiteChrome>
       </body>
     </html>
   );

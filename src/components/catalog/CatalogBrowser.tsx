@@ -9,13 +9,9 @@ import {
 } from "react";
 import { ArrowUpRight, Search, Star, X } from "lucide-react";
 import {
-  catalog,
   catalogCategories,
-  catalogPhotoFallbacks,
   transactionLabels,
 } from "@/data/catalog";
-import { catalogAdditions } from "@/data/catalog-additions";
-import { makeupCatalog } from "@/data/public-listings";
 import { looks } from "@/data/gallery";
 import { ConsultationButton } from "@/components/forms/ConsultationButton";
 import { Photo } from "@/components/ui/Photo";
@@ -29,11 +25,6 @@ const categories: { id: CatalogCategory | "all"; label: string }[] = [
     label,
   })),
 ];
-
-const hiddenCatalogCodes = new Set(["KW-01", "BH-01", "BW-01"]);
-const allCatalogItems = [...catalog, ...catalogAdditions, ...makeupCatalog].filter(
-  (item) => !hiddenCatalogCodes.has(item.kode),
-);
 
 type CatalogView = CatalogCategory | "all" | "makeup-gallery";
 type CatalogSort = "category" | "name" | "price-asc" | "price-desc";
@@ -85,8 +76,10 @@ function ProductRating({ value }: { value: number }) {
 }
 
 function catalogPhoto(item: CatalogItem): string | null {
-  const filename = item.foto || catalogPhotoFallbacks[item.kode];
-  return filename ? `/images/${filename}` : null;
+  if (!item.foto) return null;
+  return item.foto.startsWith("/") || /^https:\/\//.test(item.foto)
+    ? item.foto
+    : `/images/${item.foto}`;
 }
 
 function catalogPhotoAlt(item: CatalogItem): string {
@@ -95,14 +88,14 @@ function catalogPhotoAlt(item: CatalogItem): string {
     : `Foto referensi Dinar Weddover untuk ${item.nama}`;
 }
 
-export function CatalogBrowser() {
+export function CatalogBrowser({ items }: { items: CatalogItem[] }) {
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<CatalogSort>("category");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const hashValue = useSyncExternalStore(subscribeToHash, getHash, () => "");
   const hash = decodeURIComponent(hashValue.slice(1));
   const selected =
-    allCatalogItems.find(
+    items.find(
       (item) => item.kode.toLowerCase() === hash.toLowerCase(),
     ) ?? null;
   const category = selected?.kategori ?? categoryFromHash(hashValue);
@@ -120,7 +113,7 @@ export function CatalogBrowser() {
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("id");
-    const items = allCatalogItems.filter((item) => {
+    const filteredItems = items.filter((item) => {
       const inCategory =
         category === "all" ||
         (category !== "makeup-gallery" && item.kategori === category);
@@ -142,7 +135,7 @@ export function CatalogBrowser() {
         sensitivity: "base",
       });
 
-    return items.sort((left, right) => {
+    return filteredItems.sort((left, right) => {
       if (sortBy === "name") {
         return (
           left.nama.localeCompare(right.nama, "id", {
@@ -167,7 +160,7 @@ export function CatalogBrowser() {
         categoryIndex(left) - categoryIndex(right) || codeOrder(left, right)
       );
     });
-  }, [category, query, sortBy]);
+  }, [category, items, query, sortBy]);
 
   function chooseCategory(value: CatalogCategory | "all") {
     const hash =

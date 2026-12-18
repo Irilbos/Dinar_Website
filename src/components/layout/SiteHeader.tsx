@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
-import { site } from "@/data/site";
+import type { SiteContent } from "@/data/site";
 import { cn, isActivePath } from "@/lib/utils";
 import { whatsappLink } from "@/lib/whatsapp";
 
-export function SiteHeader() {
+export function SiteHeader({ site }: { site: SiteContent }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
@@ -73,7 +73,7 @@ export function SiteHeader() {
           aria-label="Navigasi utama"
         >
           {site.nav.map((item) =>
-            item.children ? (
+            item.children?.length ? (
               <div
                 key={item.label}
                 className={cn(
@@ -185,7 +185,7 @@ export function SiteHeader() {
               >
                 {item.label}
               </Link>
-              {item.children ? (
+              {item.children?.length ? (
                 <div className="mobile-nav__children">
                   {item.children.map((child) => (
                     <Link
@@ -213,7 +213,7 @@ export function SiteHeader() {
               Konsultasi Sekarang
             </Link>
             <a
-              href={whatsappLink()}
+              href={whatsappLink(site.whatsappGreeting, site.contact.wa)}
               target="_blank"
               rel="noopener noreferrer"
               className="button button--ghost"

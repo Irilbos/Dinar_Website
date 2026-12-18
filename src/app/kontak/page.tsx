@@ -5,7 +5,7 @@ import { InstagramIcon } from "@/components/ui/InstagramIcon";
 import { PageHero } from "@/components/ui/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
 import { editorialImages } from "@/data/gallery";
-import { site } from "@/data/site";
+import { getPublicSite } from "@/lib/cms/public-site";
 import { isFormType, type ConsultationPrefill } from "@/lib/consultation";
 import { pageMetadata } from "@/lib/seo";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -32,6 +32,7 @@ type ContactPageProps = {
 };
 
 export default async function ContactPage({ searchParams }: ContactPageProps) {
+  const site = await getPublicSite();
   const params = await searchParams;
   const requestedType = Array.isArray(params.type) ? params.type[0] : params.type;
   const type = isFormType(requestedType) ? requestedType : "wedding";
@@ -50,14 +51,14 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
   return (
     <>
       <PageHero eyebrow="Kontak Dinar" title={<>Kami mulai dari<br /><em>mendengarkan ceritamu.</em></>} description="Tanyakan jadwal, ketersediaan busana, atau susun kebutuhan acara bersama admin Dinar Weddover." image={editorialImages.contactHero}>
-        <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="button button--solid"><MessageCircle size={17} aria-hidden="true" /> Chat WhatsApp <ArrowUpRight size={16} aria-hidden="true" /></a>
+        <a href={whatsappLink(site.whatsappGreeting, site.contact.wa)} target="_blank" rel="noopener noreferrer" className="button button--solid"><MessageCircle size={17} aria-hidden="true" /> Chat WhatsApp <ArrowUpRight size={16} aria-hidden="true" /></a>
       </PageHero>
       <section className="section section--compact">
         <div className="container contact-grid">
           <Reveal className="contact-details">
             <p className="eyebrow">Informasi Atelier</p>
             <h2>Temukan Dinar di Malang.</h2>
-            <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="contact-detail"><MessageCircle size={19} aria-hidden="true" /><span><small>WhatsApp</small>{site.contact.waTampil}</span></a>
+            <a href={whatsappLink(site.whatsappGreeting, site.contact.wa)} target="_blank" rel="noopener noreferrer" className="contact-detail"><MessageCircle size={19} aria-hidden="true" /><span><small>WhatsApp</small>{site.contact.waTampil}</span></a>
             <a href={`mailto:${site.contact.email}`} className="contact-detail"><Mail size={19} aria-hidden="true" /><span><small>Email</small>{site.contact.email}</span></a>
             <div className="contact-detail"><MapPin size={19} aria-hidden="true" /><span><small>Alamat</small>{site.contact.alamat}</span></div>
             {site.contact.ig.map((account) => <a key={account.url} href={account.url} target="_blank" rel="noopener noreferrer" className="contact-detail"><InstagramIcon size={19} /><span><small>Instagram</small>{account.label}</span></a>)}
@@ -71,7 +72,13 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                 <Link key={option.type} href={`/kontak?type=${option.type}#booking`} className={option.type === type ? "is-active" : ""} aria-current={option.type === type ? "page" : undefined}>{option.label}</Link>
               ))}
             </div>
-            <ConsultationForm key={type} type={type} prefill={prefill} idPrefix="contact" />
+            <ConsultationForm
+              key={type}
+              type={type}
+              prefill={prefill}
+              idPrefix="contact"
+              whatsappNumber={site.contact.wa}
+            />
           </div>
         </div>
       </section>
@@ -108,7 +115,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
         <div className="container contact-bottom">
           <h2>Lebih nyaman mengirim pesan langsung?</h2>
           <p>WhatsApp akan membuka percakapan ke nomor resmi Dinar Weddover.</p>
-          <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="button button--solid"><MessageCircle size={17} aria-hidden="true" /> Hubungi {site.contact.waTampil}</a>
+          <a href={whatsappLink(site.whatsappGreeting, site.contact.wa)} target="_blank" rel="noopener noreferrer" className="button button--solid"><MessageCircle size={17} aria-hidden="true" /> Hubungi {site.contact.waTampil}</a>
         </div>
       </section>
     </>

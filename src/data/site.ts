@@ -72,3 +72,5 @@ export const site = {
   whatsappGreeting:
     "Halo Dinar Weddover, saya ingin berkonsultasi mengenai layanan Dinar Weddover.",
 };
+
+export type SiteContent = typeof site;

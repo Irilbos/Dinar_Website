@@ -39,7 +39,13 @@ type Session = {
   key: number;
 };
 
-export function ConsultationProvider({ children }: { children: ReactNode }) {
+export function ConsultationProvider({
+  children,
+  whatsappNumber,
+}: {
+  children: ReactNode;
+  whatsappNumber?: string;
+}) {
   const [session, setSession] = useState<Session | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
@@ -121,6 +127,7 @@ export function ConsultationProvider({ children }: { children: ReactNode }) {
               type={session.type}
               prefill={session.prefill}
               idPrefix="dialog"
+              whatsappNumber={whatsappNumber}
             />
           </div>
         ) : null}

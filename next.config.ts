@@ -16,6 +16,11 @@ const legacyRedirects = [
 ];
 
 const nextConfig: NextConfig = {
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "11mb",
+    },
+  },
   trailingSlash: true,
   poweredByHeader: false,
   images: {

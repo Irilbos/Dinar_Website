@@ -26,6 +26,7 @@ type ConsultationFormProps = {
   prefill?: ConsultationPrefill;
   idPrefix?: string;
   className?: string;
+  whatsappNumber?: string;
 };
 
 const wideFields = new Set([
@@ -44,6 +45,7 @@ export function ConsultationForm({
   prefill,
   idPrefix = "konsultasi",
   className,
+  whatsappNumber,
 }: ConsultationFormProps) {
   const fields = useMemo(() => getConsultationFields(type), [type]);
   const [values, setValues] = useState<ConsultationValues>(() =>
@@ -182,7 +184,7 @@ export function ConsultationForm({
 
         <div className="consultation-summary__actions">
           <a
-            href={whatsappLink(summary.message)}
+            href={whatsappLink(summary.message, whatsappNumber)}
             target="_blank"
             rel="noopener noreferrer"
             className="button button--solid"

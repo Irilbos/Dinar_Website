@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { Mail, MapPin, MessageCircle, Play } from "lucide-react";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
-import { site } from "@/data/site";
+import type { SiteContent } from "@/data/site";
 import { whatsappLink } from "@/lib/whatsapp";
 
-const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-  `${site.street}, ${site.city}, ${site.region}`,
-)}`;
-
-export function SiteFooter() {
+export function SiteFooter({ site }: { site: SiteContent }) {
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${site.street}, ${site.city}, ${site.region}`,
+  )}`;
   return (
     <footer className="site-footer">
       <div className="container site-footer__top">
@@ -74,7 +73,7 @@ export function SiteFooter() {
             </li>
             <li>
               <a
-                href={whatsappLink()}
+                href={whatsappLink(site.whatsappGreeting, site.contact.wa)}
                 target="_blank"
                 rel="noopener noreferrer"
               >

@@ -16,7 +16,8 @@ import { editorialImages } from "@/data/gallery";
 import { wedding } from "@/data/packages";
 import { homepagePriceExamples } from "@/data/public-listings";
 import { advantages, serviceHighlights } from "@/data/services";
-import { site } from "@/data/site";
+import { site as fallbackSite } from "@/data/site";
+import { getPublicSite } from "@/lib/cms/public-site";
 import { works } from "@/data/gallery";
 import { pageMetadata } from "@/lib/seo";
 import { formatRupiah, priceLabel } from "@/lib/price";
@@ -25,13 +26,14 @@ import { whatsappLink } from "@/lib/whatsapp";
 export const metadata = pageMetadata({
   title:
     "Makeup Pengantin Malang, Kebaya & Wedding | Dinar Weddover",
-  description: site.description,
+  description: fallbackSite.description,
   path: "/",
 });
 
 const visibleWorks = works.filter((work) => work.tayang !== false).slice(0, 4);
 
-export default function HomePage() {
+export default async function HomePage() {
+  const site = await getPublicSite();
   return (
     <>
       <section className="home-hero">
@@ -471,7 +473,7 @@ export default function HomePage() {
                   <ArrowUpRight size={16} aria-hidden="true" />
                 </ConsultationButton>
                 <a
-                  href={whatsappLink()}
+                  href={whatsappLink(site.whatsappGreeting, site.contact.wa)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="button button--light"

@@ -1,9 +1,10 @@
 # Dinar Weddover
 
-Website editorial untuk Dinar Weddover, atelier makeup, kebaya, dan wedding di
-Malang. Dibangun dengan Next.js App Router, React, TypeScript, dan Tailwind CSS.
-Konten konsultasi dikirim melalui WhatsApp; situs ini tidak memiliki backend,
-penyimpanan formulir, atau pembayaran online.
+Website editorial dan CMS untuk Dinar Weddover, atelier makeup, kebaya, dan
+wedding di Malang. Dibangun dengan Next.js App Router, React, TypeScript, dan
+Supabase. Formulir konsultasi tetap disiapkan di browser dan dikirim oleh
+pengunjung melalui WhatsApp; situs ini tidak menyimpan data formulir atau
+memproses pembayaran online.
 
 ## Persyaratan
 
@@ -140,12 +141,47 @@ tidak disimpan atau dikirim ke server situs.
 2. Pilih root directory repository (folder project sudah di root).
 3. Pilih Node.js 22.x pada pengaturan proyek.
 4. Biarkan framework preset Next.js dan perintah build `npm run build`.
-5. Tidak ada environment variable yang diperlukan.
-6. Hubungkan domain hanya melalui pengaturan deployment yang dikelola pemilik.
+5. Tambahkan `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+   dan `NEXT_PUBLIC_SITE_URL` pada environment yang digunakan.
+6. Jangan menambahkan `SUPABASE_SERVICE_ROLE_KEY` ke Vercel atau kode browser.
+   Kunci service role hanya untuk skrip administrasi lokal yang dijalankan
+   pemilik proyek.
+7. Hubungkan domain hanya melalui pengaturan deployment yang dikelola pemilik.
 
 Build dapat diperiksa lokal dengan `npm run build`; situs memakai Next Image dan
 optimasi gambar Next.js, static generation untuk halaman konten, sitemap,
 robots metadata, Open Graph, dan LocalBusiness/WebSite structured data.
+
+## CMS Supabase
+
+CMS tersedia di `/admin/`. Akses memerlukan akun Supabase Auth yang tercatat
+di `admin_profiles`; role publik tidak dapat membaca tabel konten secara
+langsung. Konten publik disediakan melalui view yang hanya mengekspos data
+yang diterbitkan. Dashboard juga menyediakan pengelolaan halaman, katalog,
+layanan, paket, harga, metadata SEO, pengaturan situs, navigasi, testimoni,
+beranda, aktivitas, serta pustaka media.
+
+Untuk menyiapkan proyek baru:
+
+1. Salin `.env.example` menjadi `.env.local` dan isi URL, publishable key, dan
+   URL situs. Jangan menaruh service-role key pada variabel `NEXT_PUBLIC_*`.
+2. Jalankan SQL pada
+   `supabase/migrations/20261218000000_cms_schema.sql` di SQL Editor Supabase.
+   Skrip ini membuat tabel, view publik, kebijakan RLS, dan bucket media.
+3. Atur `SUPABASE_SERVICE_ROLE_KEY` secara lokal pada `.env.local`, lalu jalankan
+   `npm run cms:seed` untuk mengisi konten yang sudah ada dan mengunggah media.
+   Seed dapat dijalankan ulang dan tidak menimpa data yang telah ada.
+4. Jalankan `npm run cms:bootstrap-admin` secara lokal untuk mengundang
+   `admin@dinarweddover.com`. Terima undangan melalui email sebelum login.
+   Skrip menghasilkan kata sandi sementara hanya setelah provisioning berhasil;
+   ubah kata sandi setelah login pertama.
+5. Jalankan pemeriksaan dan build sebelum deploy. Setel hanya tiga variabel
+   publik pada hosting; kunci service role tidak diperlukan oleh aplikasi
+   publik.
+
+`SUPABASE_SERVICE_ROLE_KEY` memberi akses administratif penuh dan tidak boleh
+disimpan di Git, dibagikan lewat chat, atau dikirim ke browser. Jika kunci
+pernah terekspos, rotasi melalui Supabase sebelum melanjutkan.
 
 ## Arsip
 
