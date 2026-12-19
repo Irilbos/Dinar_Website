@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "./server";
 
@@ -9,7 +10,7 @@ export type AdminProfile = {
   must_change_password: boolean;
 };
 
-export async function getAdminProfile(): Promise<AdminProfile | null> {
+export const getAdminProfile = cache(async (): Promise<AdminProfile | null> => {
   const supabase = await createClient();
   const { data: claimsData, error: claimsError } =
     await supabase.auth.getClaims();
@@ -32,7 +33,7 @@ export async function getAdminProfile(): Promise<AdminProfile | null> {
   }
 
   return data;
-}
+});
 
 export async function requireAdmin(options: { allowPasswordChange?: boolean } = {}) {
   const profile = await getAdminProfile();

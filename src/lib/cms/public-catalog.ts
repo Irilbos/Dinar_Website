@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import {
   catalogCategories,
   catalogPhotoFallbacks,
@@ -21,7 +22,8 @@ function isCatalogCategory(value: string): value is CatalogCategory {
   return value in catalogCategories;
 }
 
-export async function getPublishedCatalog(): Promise<CatalogItem[] | null> {
+const readPublishedCatalog = unstable_cache(
+  async (): Promise<CatalogItem[] | null> => {
   if (
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
     !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
@@ -73,4 +75,11 @@ export async function getPublishedCatalog(): Promise<CatalogItem[] | null> {
   }
 
   return items;
+  },
+  ["published-catalog-v1"],
+  { revalidate: 300, tags: ["cms-catalog"] },
+);
+
+export function getPublishedCatalog(): Promise<CatalogItem[] | null> {
+  return readPublishedCatalog();
 }

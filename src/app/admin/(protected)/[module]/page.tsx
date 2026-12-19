@@ -1,8 +1,13 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { MediaLibrary } from "@/components/admin/MediaLibrary";
+import { AdminNotice, AdminSubmitButton } from "@/components/admin/AdminFeedback";
+import { RecordActions } from "@/components/admin/RecordActions";
+import { MediaUploadPicker } from "@/components/admin/MediaUploadPicker";
+import { Photo } from "@/components/ui/Photo";
 import {
   HomepageEditor,
   NavigationEditor,
@@ -15,7 +20,7 @@ import { publishPage, saveCmsRecord, unpublishPage } from "../cms-actions";
 type Field = {
   name: string;
   label: string;
-  type?: "text" | "number" | "textarea" | "checkbox" | "select" | "image";
+  type?: "text" | "number" | "textarea" | "json" | "checkbox" | "select" | "image";
   required?: boolean;
   options?: { label: string; value: string }[];
 };
@@ -35,17 +40,18 @@ const moduleDefinitions: Record<
   { title: string; table: string; fields: Field[]; orderColumn: string }
 > = {
   pages: {
-    title: "Pages",
+    title: "Halaman",
     table: "pages",
     orderColumn: "path",
     fields: [
       { name: "path", label: "URL halaman", required: true },
       { name: "title", label: "Judul halaman", required: true },
       { name: "subtitle", label: "Subjudul / deskripsi", type: "textarea" },
+      { name: "content_json", label: "Konten halaman (JSON)", type: "json" },
     ],
   },
   catalog: {
-    title: "Catalog",
+    title: "Katalog",
     table: "catalog_items",
     orderColumn: "display_order",
     fields: [
@@ -75,7 +81,7 @@ const moduleDefinitions: Record<
     ],
   },
   services: {
-    title: "Services",
+    title: "Layanan",
     table: "services",
     orderColumn: "display_order",
     fields: [
@@ -92,7 +98,7 @@ const moduleDefinitions: Record<
     ],
   },
   packages: {
-    title: "Wedding Packages",
+    title: "Paket Wedding",
     table: "wedding_packages",
     orderColumn: "display_order",
     fields: [
@@ -118,6 +124,7 @@ const moduleDefinitions: Record<
       { name: "show_on_homepage", label: "Tampilkan di beranda", type: "checkbox" },
       { name: "is_published", label: "Tampilkan paket", type: "checkbox" },
       { name: "display_order", label: "Urutan", type: "number" },
+      { name: "items", label: "Item paket (Nama | rincian | opsional)", type: "textarea" },
     ],
   },
   pricing: {
@@ -133,11 +140,12 @@ const moduleDefinitions: Record<
       { name: "price_published", label: "Tampilkan harga", type: "checkbox" },
       { name: "starting_price", label: "Tandai sebagai harga mulai", type: "checkbox" },
       { name: "unit", label: "Satuan", type: "text" },
+      { name: "details", label: "Data tambahan (JSON)", type: "json" },
       { name: "display_order", label: "Urutan", type: "number" },
     ],
   },
   seo: {
-    title: "SEO & Metadata",
+    title: "SEO & metadata",
     table: "seo_metadata",
     orderColumn: "path",
     fields: [
@@ -153,21 +161,23 @@ const moduleDefinitions: Record<
 };
 
 const specialModules: Record<string, string> = {
-  homepage: "Homepage Builder",
-  media: "Media Library",
-  settings: "Website Settings",
-  navigation: "Navigation Manager",
-  testimonials: "Testimonials",
-  activity: "Activity Log",
+  homepage: "Beranda",
+  media: "Pustaka media",
+  settings: "Kontak",
+  navigation: "Menu website",
+  testimonials: "Testimoni",
+  activity: "Aktivitas",
 };
 
 function valueFor(record: Record<string, unknown> | null, field: Field) {
+  if (field.name === "content_json") return JSON.stringify(record?.content ?? {}, null, 2);
   const value = record?.[field.name];
   if (value === null || value === undefined) {
     if (field.type === "checkbox") return false;
     if (field.type === "number") return field.name === "display_order" ? 0 : "";
     return "";
   }
+  if (field.type === "json") return JSON.stringify(value, null, 2);
   return value;
 }
 
@@ -178,7 +188,7 @@ function EditorField({
 }: {
   field: Field;
   record: Record<string, unknown> | null;
-  media: { id: string; filename: string }[];
+  media: { id: string; filename: string; url: string }[];
 }) {
   const value = valueFor(record, field);
   const className = "admin-field";
@@ -196,7 +206,7 @@ function EditorField({
     );
   }
 
-  if (field.type === "textarea") {
+  if (field.type === "textarea" || field.type === "json") {
     return (
       <label className={className}>
         {field.label}
@@ -210,14 +220,12 @@ function EditorField({
     );
   }
 
-  if (field.type === "select" || field.type === "image") {
-    const options =
-      field.type === "image"
-        ? [{ value: "", label: "Pilih media..." }, ...media.map((item) => ({
-            value: item.id,
-            label: item.filename,
-          }))]
-        : field.options ?? [];
+  if (field.type === "image") {
+    return <MediaUploadPicker name={field.name} label={field.label} media={media} value={String(value)} imageUrl={String(record?.image_path ?? "")} />;
+  }
+
+  if (field.type === "select") {
+    const options = field.options ?? [];
     return (
       <label className={className}>
         {field.label}
@@ -256,16 +264,35 @@ function RecordForm({
   module: string;
   fields: Field[];
   record: Record<string, unknown> | null;
-  media: { id: string; filename: string }[];
+  media: { id: string; filename: string; url: string }[];
 }) {
+  const catalogItem = module === "catalog" && record !== null;
+  const price = typeof record?.price === "number" ? record.price : Number(record?.price);
   return (
-    <details className="admin-record">
+    <details className={`admin-record${catalogItem ? " admin-record--catalog" : ""}`}>
       <summary>
+        {catalogItem && (
+          <Photo
+            src={typeof record.image_path === "string" ? record.image_path : ""}
+            alt={`${String(record.name ?? "Item katalog")}, pratinjau katalog`}
+            ratio="3 / 4"
+            className="admin-record__preview"
+            sizes="160px"
+          />
+        )}
         <span>
           <strong>{String(record?.name ?? record?.title ?? record?.code ?? record?.path ?? "Item baru")}</strong>
-          <small>{String(record?.status ?? record?.category ?? record?.slug ?? "")}</small>
+          {catalogItem ? (
+            <>
+              <small>Kode {String(record.code ?? "—")}</small>
+              <small>{String(record.category_slug ?? "")} · {String(record.transaction_type ?? "")}</small>
+              <small className="admin-record__price">{Number.isFinite(price) && price > 0 ? `${record?.starting_price ? "Mulai " : ""}Rp${new Intl.NumberFormat("id-ID").format(price)}` : "Harga belum diatur"}</small>
+            </>
+          ) : (
+            <small>{String(record?.status ?? record?.category ?? record?.slug ?? "")}</small>
+          )}
         </span>
-        <span className="admin-record__edit">{record ? "Edit" : "Tambah"}</span>
+        <span className="admin-record__edit">{record ? "Ubah item" : "Tambah"}</span>
       </summary>
       <form action={saveCmsRecord} className="admin-record__form">
         <input type="hidden" name="module" value={module} />
@@ -282,9 +309,9 @@ function RecordForm({
             />
           ))}
         </div>
-        <button className="admin-button admin-button--primary" type="submit">
+        <AdminSubmitButton>
           {module === "pages" ? "Simpan sebagai draft" : "Simpan perubahan"}
-        </button>
+        </AdminSubmitButton>
       </form>
     </details>
   );
@@ -299,7 +326,12 @@ export default async function AdminModulePage({
     saved?: string;
     published?: string;
     unpublished?: string;
+    deleted?: string;
+    duplicated?: string;
     error?: string;
+    page?: string;
+    type?: string;
+    path?: string;
   }>;
 }) {
   await requireAdmin();
@@ -312,7 +344,8 @@ export default async function AdminModulePage({
       supabase
       .from("media")
       .select("id, bucket_id, storage_path, filename, mime_type, file_size, width, height, alt_text, description, created_at")
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(500),
       supabase.from("media_usage").select("image_id, entity_type, label"),
     ]);
     if (error) throw new Error(`Could not load media library: ${error.message}`);
@@ -380,8 +413,8 @@ export default async function AdminModulePage({
     const supabase = await createClient();
     const [{ data: page, error: pageError }, { data: mediaData, error: mediaError }] =
       await Promise.all([
-        supabase.from("pages").select("id, title, subtitle, content").eq("path", "/").single(),
-        supabase.from("media").select("id, filename").order("filename").limit(500),
+        supabase.from("pages").select("id, title, subtitle, content, status").eq("path", "/").single(),
+        supabase.from("media").select("id, filename, bucket_id, storage_path").order("filename").limit(500),
       ]);
     if (pageError) throw new Error(`Could not load homepage content: ${pageError.message}`);
     if (mediaError) throw new Error(`Could not load homepage media: ${mediaError.message}`);
@@ -395,11 +428,20 @@ export default async function AdminModulePage({
       }));
     return (
       <HomepageEditor
+        pageId={page.id}
+        pageStatus={page.status}
         pageTitle={page.title}
         pageSubtitle={page.subtitle ?? ""}
         sections={sections}
-        media={mediaData}
+        media={mediaData.map((item) => ({
+          id: item.id,
+          filename: item.filename,
+          url: supabase.storage.from(item.bucket_id).getPublicUrl(item.storage_path).data.publicUrl,
+        }))}
         saved={notifications.saved === "1"}
+        published={notifications.published}
+        unpublished={notifications.unpublished}
+        error={notifications.error}
       />
     );
   }
@@ -414,7 +456,7 @@ export default async function AdminModulePage({
     if (error) throw new Error(`Could not load website settings: ${error.message}`);
     const value = siteValueSchema.parse(data.value);
     if (module === "settings") {
-      return <WebsiteSettingsEditor value={value} saved={notifications.saved === "1"} />;
+      return <WebsiteSettingsEditor value={value} saved={notifications.saved === "1"} error={notifications.error} />;
     }
     if (module === "navigation") {
       return (
@@ -438,61 +480,144 @@ export default async function AdminModulePage({
   if (!definition) notFound();
 
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const pageNumber = Math.max(0, Number.parseInt(notifications.page ?? "0", 10) || 0);
+  const pageSize = 40;
+  const packageType = notifications.type === "all"
+    ? null
+    : ["wedding", "bundling", "clothing", "makeup"].includes(notifications.type ?? "wedding")
+      ? notifications.type ?? "wedding"
+      : "wedding";
+  let recordQuery = supabase
     .from(definition.table)
-    .select("*")
-    .order(definition.orderColumn, { ascending: true })
-    .limit(200);
+    .select("*", { count: "exact" })
+    .order(definition.orderColumn, { ascending: true });
+  if (module === "packages" && packageType) recordQuery = recordQuery.eq("package_type", packageType);
+  if (module === "pages" && notifications.path && /^\/[a-z0-9/-]+\/$/.test(notifications.path)) {
+    recordQuery = recordQuery.eq("path", notifications.path);
+  }
+  const { data, error, count } = await recordQuery.range(pageNumber * pageSize, pageNumber * pageSize + pageSize - 1);
   if (error) throw new Error(`Could not load ${definition.title}: ${error.message}`);
+
+  let records = data as Record<string, unknown>[];
+  if (module === "packages" && records.length > 0) {
+    const packageIds = records.map((record) => String(record.id));
+    const { data: packageItems, error: itemError } = await supabase
+      .from("package_items")
+      .select("package_id, label, description, is_optional, display_order")
+      .in("package_id", packageIds)
+      .order("display_order", { ascending: true });
+    if (itemError) throw new Error(`Could not load package inclusions: ${itemError.message}`);
+    const itemsByPackage = new Map<string, string[]>();
+    for (const item of packageItems) {
+      const values = itemsByPackage.get(item.package_id) ?? [];
+      values.push(`${item.label} | ${item.description}${item.is_optional ? " | opsional" : ""}`);
+      itemsByPackage.set(item.package_id, values);
+    }
+    records = records.map((record) => ({
+      ...record,
+      items: (itemsByPackage.get(String(record.id)) ?? []).join("\n"),
+    }));
+  }
 
   const { data: mediaData, error: mediaError } = await supabase
     .from("media")
-    .select("id, filename")
+    .select("id, filename, bucket_id, storage_path")
     .order("filename", { ascending: true })
     .limit(500);
   if (mediaError) throw new Error(`Could not load media options: ${mediaError.message}`);
+  const mediaOptions = mediaData.map((item) => ({
+    id: item.id,
+    filename: item.filename,
+    url: supabase.storage.from(item.bucket_id).getPublicUrl(item.storage_path).data.publicUrl,
+  }));
 
   return (
     <section className="admin-content">
       <ModuleHeading
-        title={definition.title}
-        description={`Kelola konten ${definition.title.toLowerCase()} yang disimpan di database.`}
+        title={module === "pages" && notifications.path ? `Edit halaman ${notifications.path}` : definition.title}
+        description={module === "services"
+          ? "Kelola enam layanan utama yang tampil di website. Halaman Makeup dan Kebaya & Busana bisa dibuka dari tautan di bawah."
+          : module === "pages" && notifications.path
+            ? "Edit judul dan deskripsi halaman. Simpan sebagai draft, lalu terbitkan setelah diperiksa."
+            : `Kelola ${definition.title.toLowerCase()} yang tersimpan di website.`}
       />
-      {notifications.saved && <p className="admin-alert" role="status">Perubahan disimpan sebagai draft.</p>}
-      {notifications.published && <p className="admin-alert" role="status">Halaman berhasil diterbitkan.</p>}
-      {notifications.unpublished && <p className="admin-alert" role="status">Halaman telah disembunyikan dari publik.</p>}
-      <div className="admin-record-list">
-        {data.map((record) => (
-          <div className="admin-record-wrap" key={record.id}>
+      {module === "services" && (
+        <div className="admin-quick-links" aria-label="Halaman layanan">
+          <Link className="admin-button admin-button--secondary" href="/admin/pages/?path=%2Flayanan%2Fmakeup%2F">Edit halaman Makeup</Link>
+          <Link className="admin-button admin-button--secondary" href="/admin/pages/?path=%2Flayanan%2Fkebaya-busana%2F">Edit halaman Kebaya & Busana</Link>
+        </div>
+      )}
+      <AdminNotice message={
+        notifications.saved ? "Perubahan berhasil disimpan." :
+        notifications.published ? "Halaman berhasil diterbitkan." :
+        notifications.unpublished ? "Halaman telah disembunyikan dari publik." :
+        notifications.deleted ? "Item berhasil dihapus." :
+        notifications.duplicated ? "Duplikat berhasil dibuat sebagai draft atau item tersembunyi." :
+        notifications.error === "delete" ? "Item tidak dapat dihapus karena masih digunakan atau terjadi kesalahan." :
+        notifications.error === "duplicate" ? "Item gagal diduplikasi. Periksa nilai unik dan coba lagi." :
+        notifications.error === "save" ? "Perubahan gagal disimpan. Periksa data lalu coba lagi." : ""
+      } tone={notifications.error ? "error" : "success"} />
+      {module === "packages" && (
+        <nav className="admin-filter-tabs" aria-label="Filter jenis paket">
+          {[ ["all", "Semua"], ["wedding", "Wedding"], ["bundling", "Bundling"], ["clothing", "Busana"], ["makeup", "Makeup"] ].map(([type, label]) => (
+            <Link key={type} className={`admin-filter-tab${(type === "all" ? !packageType : packageType === type) ? " is-active" : ""}`} href={`/admin/packages/?type=${type}`}>
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
+      <div className={module === "catalog" ? "admin-catalog-grid" : "admin-record-list"}>
+        {records.map((record) => (
+          <div className={`admin-record-wrap${module === "catalog" ? " admin-record-wrap--catalog" : ""}`} key={String(record.id)}>
             <RecordForm
               module={module}
               fields={definition.fields}
               record={record}
-              media={mediaData}
+              media={mediaOptions}
             />
             {module === "pages" && (
               <div className="admin-record__actions">
                 <form action={publishPage}>
-                  <input type="hidden" name="id" value={record.id} />
+                  <input type="hidden" name="id" value={String(record.id)} />
+                  <input type="hidden" name="returnTo" value="/admin/pages/" />
                   <button className="admin-button admin-button--primary" type="submit">Terbitkan</button>
                 </form>
                 <form action={unpublishPage}>
-                  <input type="hidden" name="id" value={record.id} />
+                  <input type="hidden" name="id" value={String(record.id)} />
+                  <input type="hidden" name="returnTo" value="/admin/pages/" />
                   <button className="admin-button admin-button--secondary" type="submit">Unpublish</button>
                 </form>
               </div>
             )}
+            {module !== "pages" && typeof record.id === "string" && (
+              <RecordActions module={module} id={record.id} />
+            )}
           </div>
         ))}
-        {data.length === 0 && <p className="admin-empty">Belum ada data di modul ini.</p>}
+        {records.length === 0 && <p className="admin-empty">Belum ada data di modul ini.</p>}
       </div>
+      {(count ?? 0) > pageSize && (
+        <nav className="admin-pagination" aria-label="Halaman konten">
+          <span>{pageNumber + 1} / {Math.ceil((count ?? 0) / pageSize)} · {count} item</span>
+          <Link
+            aria-disabled={pageNumber === 0}
+            className="admin-button admin-button--secondary"
+            href={`/admin/${module}/?type=${packageType ?? "all"}&page=${Math.max(0, pageNumber - 1)}`}
+          >Sebelumnya</Link>
+          <Link
+            aria-disabled={pageNumber + 1 >= Math.ceil((count ?? 0) / pageSize)}
+            className="admin-button admin-button--secondary"
+            href={`/admin/${module}/?type=${packageType ?? "all"}&page=${pageNumber + 1}`}
+          >Berikutnya</Link>
+        </nav>
+      )}
       <section className="admin-add-record">
         <h2>Tambah item</h2>
         <RecordForm
           module={module}
           fields={definition.fields}
           record={null}
-          media={mediaData}
+          media={mediaOptions}
         />
       </section>
     </section>

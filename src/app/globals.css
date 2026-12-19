@@ -17,6 +17,7 @@
 }
 
 * { box-sizing: border-box; }
+.home-page-sections { display: flex; flex-direction: column; }
 html { scroll-behavior: smooth; scroll-padding-top: 100px; }
 body {
   margin: 0;

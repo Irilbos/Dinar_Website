@@ -127,72 +127,54 @@ export const istilah: ClothingTerm[] = [
 export const serviceHighlights = [
   {
     number: "01",
-    title: "Makeup Wisuda & Acara",
+    title: "Make Up",
     description:
-      "Pilih makeup dengan hijab styling, hairdo, atau kebaya untuk wisudamu. Kami juga melayani rias untuk keluarga, penerima tamu, dan acara khusus.",
-    href: "/layanan/makeup#wisuda",
-    cta: "Lihat Paket Makeup",
+      "Melayani rias pengantin tradisional, modern, ataupun kontemporer. Kami juga mengerjakan makeup kebutuhan artis, kebutuhan sehari-hari, pesta, ataupun wisuda.",
+    href: "/layanan/makeup",
+    cta: "Lihat Layanan Makeup",
     icon: "sparkles",
   },
   {
     number: "02",
-    title: "Makeup Pengantin",
-    description:
-      "Tentukan look yang sesuai dengan karakter, busana, dan rangkaian acaramu. Tersedia rias paes dan non-paes by Owner.",
-    href: "/layanan/makeup#pengantin",
-    cta: "Lihat Makeup Pengantin",
-    icon: "crown",
-  },
-  {
-    number: "03",
     title: "Perancang Busana",
     description:
-      "Rancang kebaya pengantin atau non-pengantin dan busana sehari-hari. Tersedia sewa koleksi, sewa baru, ready-to-wear, serta jahit custom.",
+      "Merancang desain baju kebaya yang digunakan untuk pengantin ataupun non-pengantin, dan merancang busana untuk baju sehari-hari.",
     href: "/layanan/kebaya-busana",
     cta: "Lihat Koleksi",
     icon: "scissors",
   },
   {
-    number: "04",
-    title: "Paket Wedding",
-    description:
-      "Temukan paket rias dan busana untuk akad atau resepsi, serta bundling dengan foto, video, tenda, dan dekorasi.",
-    href: "/paket-wedding",
-    cta: "Bandingkan Paket",
-    icon: "heart",
-  },
-  {
-    number: "05",
+    number: "03",
     title: "Kelas Privat",
     description:
-      "Berbagi ilmu makeup diri sendiri, makeup wisuda, makeup pengantin, serta kelas privat bagi perancang busana pemula.",
+      "Kami mampu berbagi ilmu makeup diri sendiri, makeup wisuda, makeup pengantin, dan membuka kelas privat untuk fashion designer pemula.",
     href: "/layanan/makeup#kelas",
     cta: "Lihat kelas privat",
     icon: "sparkles",
   },
   {
-    number: "06",
+    number: "04",
     title: "Konsultan Pernikahan",
     description:
-      "Pengalaman lebih dari 10 tahun untuk memberi edukasi dan pemahaman tentang pernikahan tradisional maupun modern.",
+      "Pengalaman lebih dari 10 tahun membuat kami berusaha memberikan edukasi dan pemahaman tentang pernikahan tradisional maupun modern.",
     href: "/paket-wedding",
     cta: "Rencanakan acara",
     icon: "heart",
   },
   {
-    number: "07",
+    number: "05",
     title: "Konsultan Fashion",
     description:
-      "Keilmuan dan latar akademik founder membentuk cara Dinar memahami fashion.",
+      "Basic keilmuan dan akademik founder membuat Dinar Weddover mempunyai roh tentang memahami fashion.",
     href: "/tentang-dinar",
     cta: "Kenali Dinar",
     icon: "gem",
   },
   {
-    number: "08",
-    title: "Kolaborasi Vendor",
+    number: "06",
+    title: "Vendor Kolaborasi",
     description:
-      "Dukungan, referensi, dan kolaborasi vendor untuk mewujudkan kebutuhan wedding dan make over.",
+      "Kebutuhan wedding dan make over tidak pernah luput dari dukungan beberapa vendor. Kami siap memberikan referensi ataupun kolaborasi untuk mewujudkan sebuah event yang tak tertandingi.",
     href: "/paket-wedding",
     cta: "Jelajahi layanan",
     icon: "scissors",
@@ -202,15 +184,14 @@ export const serviceHighlights = [
 export const advantages = [
   {
     title: "Up to date",
-    description: "Selalu memahami tren dan hal-hal yang sedang diminati.",
+    description: "Selalu paham dan mengetahui apa yang sedang hits dan hype.",
   },
   {
-    title: "Paham karakter adat",
-    description: "Memahami karakter dan pakem tradisi berbagai adat.",
+    title: "Karakter",
+    description: "Mantap memahami pakem tradisi adat manapun.",
   },
   {
     title: "Full service",
-    description:
-      "Membantu merangkai kebutuhan wedding dan make over dalam satu layanan.",
+    description: "Mampu memberi solusi kebutuhan wedding dan make over.",
   },
 ] as const;

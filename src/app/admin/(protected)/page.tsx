@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { requireAdmin } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
+import { AdminNotice } from "@/components/admin/AdminFeedback";
 
 type CountResult = { count: number | null; error: { message: string } | null };
 
@@ -33,8 +34,12 @@ function StatCard({
   );
 }
 
-export default async function AdminOverviewPage() {
-  const profile = await requireAdmin();
+export default async function AdminOverviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ passwordChanged?: string }>;
+}) {
+  const [profile, params] = await Promise.all([requireAdmin(), searchParams]);
   const supabase = await createClient();
   const [publishedPages, drafts, catalog, media, services, packages, activity] =
     await Promise.all([
@@ -78,6 +83,7 @@ export default async function AdminOverviewPage() {
 
   return (
     <section className="admin-content">
+      <AdminNotice message={params.passwordChanged ? "Kata sandi berhasil diperbarui." : ""} />
       <div className="admin-page-heading">
         <div>
           <p className="admin-eyebrow">OVERVIEW</p>

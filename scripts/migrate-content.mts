@@ -14,12 +14,17 @@ import {
 } from "../src/data/pricing";
 import {
   homepagePriceExamples,
+  homepageServiceCards,
   makeupCatalog,
   publicWeddingPackage,
   publicWisudaPackage,
 } from "../src/data/public-listings";
 import { site } from "../src/data/site";
-import { serviceHighlights } from "../src/data/services";
+import {
+  pengantin,
+  serviceHighlights,
+  wisuda,
+} from "../src/data/services";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const bucketName = "dinar-media";
@@ -72,7 +77,7 @@ const publicPageSeeds = [
     path: "/tentang-dinar/",
     title: "Tentang Dinar – Perias & Perancang Kebaya di Malang",
     subtitle:
-      "Kenali Dinar Weddover, studio rias dan busana di Malang yang menyatukan makeup pengantin, kebaya, jahit custom, dan kebutuhan wedding dalam satu atelier.",
+      "Dinar Weddover berangkat dari tata rias dan perancangan busana. Selama lebih dari 10 tahun mendampingi kebutuhan pernikahan, kami belajar bahwa setiap pasangan punya cara sendiri untuk merayakan hari pentingnya. Kami membantu menerjemahkan pilihan itu ke dalam rias, busana, dan detail acara.",
     seoTitle: "Tentang Dinar – Perias & Perancang Kebaya di Malang",
     seoDescription:
       "Kenali Dinar Weddover, studio rias dan busana di Malang yang menyatukan makeup pengantin, kebaya, jahit custom, dan kebutuhan wedding dalam satu atelier.",
@@ -139,46 +144,50 @@ const homepageContent = {
       key: "hero",
       type: "hero",
       eyebrow: "Makeup · Kebaya · Wedding Atelier, Malang",
-      title: "Riasan yang personal, busana yang menyimpan cerita.",
+      title: "Dari rias dan kebaya hingga hari pernikahanmu",
       description:
-        "Dinar Weddover menyatukan makeup pengantin, kebaya, dan kebutuhan wedding dalam satu layanan di Malang. Datang dengan ceritamu, kami bantu merangkainya menjadi look yang terasa paling kamu.",
+        "Dinar Weddover membantu kamu menyiapkan penampilan untuk wisuda, acara keluarga, dan pernikahan. Pilih layanan makeup, temukan kebaya dari koleksi kami, atau rancang busana sesuai ukuranmu bersama Dinar. Untuk akad dan resepsi, kamu juga bisa berkonsultasi tentang dokumentasi, dekorasi, serta kebutuhan acara bersama vendor kolaborasi.",
       image: "dinar-hero.png",
-      primaryCta: { label: "Jadwalkan Konsultasi", href: "/kontak/" },
-      secondaryCta: { label: "Jelajahi Koleksi", href: "/katalog/" },
+      primaryCta: { label: "Lihat Price List", href: "/price-list/" },
+      secondaryCta: { label: "Konsultasi Wedding", href: "/kontak/" },
+      display_order: 0,
     },
     {
       key: "services",
       type: "cards",
-      title: "Dari riasan sampai busana, satu cerita yang utuh.",
+      title: "Apa yang sedang kamu siapkan?",
       description:
-        "Pilih layanan yang paling dekat dengan kebutuhanmu. Setiap paket bisa dikonsultasikan lebih dulu sebelum memutuskan.",
-      items: serviceHighlights,
+        "Pilih layanan yang paling dekat dengan kebutuhanmu.",
+      items: homepageServiceCards,
+      display_order: 1,
     },
     {
       key: "price-examples",
       type: "prices",
-      title: "Mulai dengan gambaran yang lebih jelas.",
+      title: "Harga pilihan",
       description:
-        "Beberapa harga yang tercantum pada katalog Dinar. Harga akhir, jadwal, dan ketersediaan tetap dikonfirmasi admin.",
+        "Harga yang tercantum menjadi acuan awal. Jadwal dan ketersediaan dikonfirmasi admin.",
       items: homepagePriceExamples,
+      display_order: 2,
     },
     {
       key: "about",
       type: "about",
-      title: "Kecantikan yang terasa seperti kamu sendiri.",
+      title: "Kenali Dinar lebih dekat",
       description:
-        "Dinar Weddover adalah studio rias dan busana di Malang yang menyatukan makeup pengantin, kebaya, dan kebutuhan wedding dalam satu atelier.",
+        "Dinar Weddover berangkat dari tata rias dan perancangan busana. Selama lebih dari 10 tahun mendampingi kebutuhan pernikahan, kami belajar bahwa setiap pasangan punya cara sendiri untuk merayakan hari pentingnya. Kami membantu menerjemahkan pilihan itu ke dalam rias, busana, dan detail acara.",
       body:
-        "Bukan tentang mengubah wajah menjadi orang lain, tetapi tentang menemukan versi paling percaya diri dari dirimu. Kami mendengarkan cerita, karakter, dan rangkaian acaramu sebelum menentukan look, bahan, serta detail busana.",
+        "Dalam merancang kebaya, kami memperhatikan bentuk, bahan, ukuran, serta kenyamanan saat dikenakan. Untuk makeup pengantin, kami menyesuaikan tampilan dengan karakter, busana, dan pakem adat yang dipilih. Pengalaman akademik founder dalam bidang fashion juga menjadi dasar layanan konsultasi busana dan kelas privat.",
       images: [
         editorialImages.aboutMain,
         editorialImages.aboutDetail,
       ],
       points: [
-        "Konsultasi look dan busana sebelum hari H",
-        "Makeup, kebaya, jahit, dan wedding dalam satu tempat",
-        "Detail acara dibicarakan dengan tenang dan personal",
+        "Mengikuti perkembangan gaya — Kami mendiskusikan referensi makeup dan fashion yang sesuai dengan acara dan preferensimu.",
+        "Memperhatikan karakter dan pakem — Detail rias dan busana disesuaikan dengan tradisi atau gaya yang kamu pilih.",
+        "Membantu kebutuhan acara melalui satu jalur konsultasi — Mulai dari fitting kebaya dan penentuan look hingga rekomendasi vendor.",
       ],
+      display_order: 3,
     },
     {
       key: "gallery",
@@ -187,6 +196,7 @@ const homepageContent = {
       description:
         "Potongan momen dari riasan dan busana yang kami kerjakan. Lihat koleksi lengkap untuk menemukan titik awal look-mu.",
       items: works.filter((work) => work.tayang !== false).slice(0, 4),
+      display_order: 4,
     },
     {
       key: "packages",
@@ -195,12 +205,14 @@ const homepageContent = {
       description:
         "Rias, busana, dan rangkaian acara yang disusun bersama. Harga dan cakupan akhir selalu dikonfirmasi sebelum kamu memutuskan.",
       items: wedding,
+      display_order: 5,
     },
     {
       key: "testimonials",
       type: "testimonials",
       title: "Cerita setelah riasan selesai.",
       items: site.testimonials,
+      display_order: 6,
     },
     {
       key: "final-cta",
@@ -210,12 +222,29 @@ const homepageContent = {
         "Bagikan tanggal, lokasi, dan inspirasi look-mu. Admin Dinar akan membantu mengecek jadwal, kecocokan paket, dan langkah berikutnya.",
       image: editorialImages.cta,
       button: { label: "Konsultasi Wedding", href: "/kontak/" },
+      display_order: 7,
     },
   ],
 };
 
-const pageContent = (pathName: string) =>
-  pathName === "/" ? homepageContent : { sections: [] };
+const pageContent = (pathName: string) => {
+  if (pathName === "/") return homepageContent;
+  if (pathName === "/tentang-dinar/") {
+    return {
+      sections: [],
+      about: {
+        heroTitle: "Kenali Dinar lebih dekat",
+        story: "Dalam merancang kebaya, kami memperhatikan bentuk, bahan, ukuran, serta kenyamanan saat dikenakan. Untuk makeup pengantin, kami menyesuaikan tampilan dengan karakter, busana, dan pakem adat yang dipilih. Pengalaman akademik founder dalam bidang fashion juga menjadi dasar layanan konsultasi busana dan kelas privat.",
+        values: [
+          "Mengikuti perkembangan gaya — Kami mendiskusikan referensi makeup dan fashion yang sesuai dengan acara dan preferensimu.",
+          "Memperhatikan karakter dan pakem — Detail rias dan busana disesuaikan dengan tradisi atau gaya yang kamu pilih.",
+          "Membantu kebutuhan acara melalui satu jalur konsultasi — Mulai dari fitting kebaya dan penentuan look hingga rekomendasi vendor.",
+        ],
+      },
+    };
+  }
+  return { sections: [] };
+};
 
 const pages = publicPageSeeds.map((page) => {
   const content = pageContent(page.path);
@@ -358,7 +387,6 @@ assertNoError(
 );
 
 const allCatalogItems = [...catalog, ...catalogAdditions, ...makeupCatalog];
-const hiddenCatalogCodes = new Set(["KW-01", "BH-01", "BW-01"]);
 const catalogRows = allCatalogItems.map((item, index) => {
   const filename = imageFilename(
     item.foto || catalogPhotoFallbacks[item.kode] || "",
@@ -371,7 +399,7 @@ const catalogRows = allCatalogItems.map((item, index) => {
     price: item.harga ?? null,
     price_verified: item.verif === true,
     price_published: item.published === true,
-    tayang: item.tayang !== false && !hiddenCatalogCodes.has(item.kode),
+    tayang: item.tayang !== false,
     starting_price: item.mulai === true,
     rating: item.rating ?? null,
     description: item.kelengkapan ?? "",
@@ -394,12 +422,17 @@ assertNoError(
 );
 
 const serviceRows = serviceHighlights.map((service, index) => {
-  const slug = service.title
+  const generatedSlug = service.title
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
+  const slug = service.title === "Make Up"
+    ? "makeup-pengantin"
+    : service.title === "Vendor Kolaborasi"
+      ? "kolaborasi-vendor"
+      : generatedSlug;
   return {
     slug,
     name: service.title,
@@ -454,6 +487,28 @@ const packageSources = [
       label,
       description: "",
     })),
+  })),
+  ...wisuda.map((item) => ({
+    type: "makeup",
+    slug: `makeup-wisuda-${item.id}`,
+    name: item.nama,
+    description: item.fasilitas,
+    price: item.harga,
+    verified: item.verif,
+    published: true,
+    starting: false,
+    items: [{ label: item.fasilitas, description: "" }],
+  })),
+  ...pengantin.map((item) => ({
+    type: "makeup",
+    slug: `makeup-pengantin-${item.id}`,
+    name: item.nama,
+    description: item.fasilitas,
+    price: item.harga,
+    verified: item.verif,
+    published: true,
+    starting: false,
+    items: [{ label: item.fasilitas, description: "" }],
   })),
   {
     type: "wedding",

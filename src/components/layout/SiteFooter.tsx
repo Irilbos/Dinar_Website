@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, MapPin, MessageCircle, Play } from "lucide-react";
+import { MapPin, MessageCircle, Play } from "lucide-react";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
 import type { SiteContent } from "@/data/site";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -63,12 +63,6 @@ export function SiteFooter({ site }: { site: SiteContent }) {
               <a href={mapUrl} target="_blank" rel="noopener noreferrer">
                 <MapPin size={16} aria-hidden="true" />
                 <span>{site.contact.alamat}</span>
-              </a>
-            </li>
-            <li>
-              <a href={`mailto:${site.contact.email}`}>
-                <Mail size={16} aria-hidden="true" />
-                <span>{site.contact.email}</span>
               </a>
             </li>
             <li>

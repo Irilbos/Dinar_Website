@@ -6,21 +6,43 @@ import { Photo } from "@/components/ui/Photo";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { editorialImages } from "@/data/gallery";
-import { publicWisudaPackage } from "@/data/public-listings";
 import { kelas, makeupAcara, pengantin, wisuda } from "@/data/services";
 import { pageMetadata } from "@/lib/seo";
 import { priceLabel } from "@/lib/price";
+import { getPublishedPackages, getPublishedPage } from "@/lib/cms/public-content";
 
-export const metadata = pageMetadata({
-  title: "Makeup Pengantin & Wisuda Malang – Dinar Weddover",
-  description:
-    "Paket makeup pengantin paes dan non-paes, makeup wisuda, serta makeup acara di Malang. Cek harga dan jadwal Dinar Weddover lewat WhatsApp.",
-  path: "/layanan/makeup/",
-});
+const fallbackDescription = "Paket makeup pengantin paes dan non-paes, makeup wisuda, serta makeup acara di Malang. Cek harga dan jadwal Dinar Weddover lewat WhatsApp.";
+
+export async function generateMetadata() {
+  const page = await getPublishedPage("/layanan/makeup/");
+  return pageMetadata({
+    title: page?.title ?? "Makeup Pengantin & Wisuda Malang – Dinar Weddover",
+    description: page?.subtitle || fallbackDescription,
+    path: "/layanan/makeup/",
+  });
+}
 
 const galleryImages = editorialImages.gallery.slice(0, 4);
 
-export default function MakeupPage() {
+export default async function MakeupPage() {
+  const [page, cmsPackages] = await Promise.all([
+    getPublishedPage("/layanan/makeup/"),
+    getPublishedPackages(),
+  ]);
+  const makeupPackages = cmsPackages.filter((item) => item.package_type === "makeup");
+  const cmsWisuda = makeupPackages.filter((item) => item.slug.includes("wisuda") && item.slug !== "makeup-website-wisuda");
+  const cmsPengantin = makeupPackages.filter((item) => item.slug.includes("pengantin"));
+  const toMakeupPackage = (item: (typeof makeupPackages)[number]) => ({
+    id: item.slug,
+    nama: item.name,
+    harga: item.price,
+    verif: item.price_verified,
+    published: item.price_published,
+    mulai: item.starting_price,
+    fasilitas: item.items.map((entry) => entry.label).join(", ") || item.description,
+  });
+  const wisudaItems = cmsWisuda.length ? cmsWisuda.map(toMakeupPackage) : wisuda;
+  const pengantinItems = cmsPengantin.length ? cmsPengantin.map(toMakeupPackage) : pengantin;
   return (
     <>
       <PageHero
@@ -32,7 +54,7 @@ export default function MakeupPage() {
             dan <em>hari besar</em>.
           </>
         }
-        description="Dari wisuda hingga resepsi pernikahan, setiap riasan disusun mengikuti karakter, busana, dan pakem adat pilihanmu."
+        description={page?.subtitle || "Dari wisuda hingga resepsi pernikahan, setiap riasan disusun mengikuti karakter, busana, dan pakem adat pilihanmu."}
         image={editorialImages.makeupHero}
       >
         <ConsultationButton
@@ -74,7 +96,7 @@ export default function MakeupPage() {
           </div>
 
           <div className="makeup-grid makeup-grid--duo">
-            {pengantin.map((item, index) => (
+            {pengantinItems.map((item, index) => (
               <Reveal
                 as="article"
                 key={item.id}
@@ -135,7 +157,7 @@ export default function MakeupPage() {
                   untuk hari <em>kelulusan</em>.
                 </>
               }
-              description="Pilih riasan sederhana, dengan hairdo, atau lengkap bersama kebaya. Semua paket wisuda bisa ditanyakan langsung ke admin."
+              description="Lily mencakup makeup dan hijab styling, Rose makeup dan hairdo, sedangkan Sakura menambahkan kebaya."
             />
             <Link href="/katalog#wisuda" className="text-link section-top__link">
               Lihat kebaya wisuda
@@ -143,25 +165,8 @@ export default function MakeupPage() {
             </Link>
           </div>
 
-          <div className="public-wisuda-package">
-            <div>
-              <p className="eyebrow">Paket Lengkap</p>
-              <h3>{publicWisudaPackage.nama}</h3>
-              <p>{publicWisudaPackage.fasilitas}</p>
-            </div>
-            <strong>{priceLabel(publicWisudaPackage)}</strong>
-            <ConsultationButton
-              type="makeup"
-              prefill={{ pilih: publicWisudaPackage.nama }}
-              className="text-link"
-            >
-              Tanya paket
-              <ArrowUpRight size={15} aria-hidden="true" />
-            </ConsultationButton>
-          </div>
-
           <div className="makeup-grid makeup-grid--trio">
-            {wisuda.map((item, index) => (
+            {wisudaItems.map((item, index) => (
               <Reveal
                 as="article"
                 key={item.id}

@@ -13,34 +13,62 @@ import { Photo } from "@/components/ui/Photo";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { editorialImages } from "@/data/gallery";
-import { paketBusana } from "@/data/packages";
+import { paketBusana as fallbackPaketBusana } from "@/data/packages";
 import { istilah } from "@/data/services";
-import { jahit, sewingInfo } from "@/data/pricing";
+import { jahit as fallbackJahit, sewingInfo } from "@/data/pricing";
 import { pageMetadata } from "@/lib/seo";
 import { priceLabel, startingPriceLabel } from "@/lib/price";
+import { getPublishedPackages, getPublishedPage, getPublishedPricing } from "@/lib/cms/public-content";
 
-export const metadata = pageMetadata({
-  title: "Kebaya & Busana – Sewa, Beli, Jahit | Dinar Weddover",
-  description:
-    "Sewa kebaya Malang, sewa baru, beli ready-to-wear, dan jahit kebaya custom di Dinar Weddover. Lihat paket busana dan konsultasikan kebutuhanmu.",
-  path: "/layanan/kebaya-busana/",
-});
+const fallbackDescription = "Sewa kebaya Malang, sewa baru, beli ready-to-wear, dan jahit kebaya custom di Dinar Weddover. Lihat paket busana dan konsultasikan kebutuhanmu.";
+
+export async function generateMetadata() {
+  const page = await getPublishedPage("/layanan/kebaya-busana/");
+  return pageMetadata({
+    title: page?.title ?? "Kebaya & Busana – Sewa, Beli, Jahit | Dinar Weddover",
+    description: page?.subtitle || fallbackDescription,
+    path: "/layanan/kebaya-busana/",
+  });
+}
 
 const icons = [Shirt, Sparkles, Scissors, Sparkles];
 
-export default function KebayaPage() {
+export default async function KebayaPage() {
+  const [page, cmsPackages, cmsPrices] = await Promise.all([
+    getPublishedPage("/layanan/kebaya-busana/"),
+    getPublishedPackages(),
+    getPublishedPricing(),
+  ]);
+  const clothing = cmsPackages.filter((item) => item.package_type === "clothing");
+  const clothingPackages = clothing.length ? clothing.map((item) => ({
+    nama: item.name,
+    harga: item.price,
+    verif: item.price_verified,
+    published: item.price_published,
+    mulai: item.starting_price,
+    rincian: item.description,
+    publicDetails: item.items.map((entry) => entry.label),
+  })) : fallbackPaketBusana;
+  const sewing = cmsPrices.filter((item) => item.category === "jahit");
+  const sewingPrices = sewing.length ? sewing.map((item) => ({
+    nama: item.name,
+    harga: item.price,
+    verif: item.price_verified,
+    published: item.price_published,
+    mulai: item.starting_price,
+  })) : fallbackJahit;
   return (
     <>
       <PageHero
         eyebrow="Kebaya & Busana"
-        title={
+        title={page?.title ? <>{page.title}</> : (
           <>
             Busana yang dirawat,
             <br />
             dipilih, dan <em>dijahit</em> dengan tenang.
           </>
-        }
-        description="Dari kebaya pengantin, wisuda, among, bridesmaids, dan acara keluarga hingga dress pesta dan busana sehari-hari. Temukan koleksi siap sewa, sewa baru, ready-to-wear, atau busana yang dibuat sesuai ukuranmu."
+        )}
+        description={page?.subtitle || "Dari kebaya pengantin, wisuda, among, bridesmaids, dan acara keluarga hingga dress pesta dan busana sehari-hari. Temukan koleksi siap sewa, sewa baru, ready-to-wear, atau busana yang dibuat sesuai ukuranmu."}
         image={editorialImages.kebayaHero}
       >
         <ConsultationButton type="busana" className="button button--solid">
@@ -136,7 +164,7 @@ export default function KebayaPage() {
           </div>
 
           <div className="clothing-grid">
-            {paketBusana.map((item, index) => (
+            {clothingPackages.map((item, index) => (
               <Reveal
                 as="article"
                 key={item.nama}
@@ -196,8 +224,8 @@ export default function KebayaPage() {
               <span>Jasa jahit kebaya</span>
               <strong>
                 {startingPriceLabel({
-                  harga: jahit[0].harga,
-                  verif: jahit[0].verif,
+                  harga: sewingPrices[0]?.harga ?? null,
+                  verif: sewingPrices[0]?.verif ?? false,
                   mulai: true,
                 })}
               </strong>

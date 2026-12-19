@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type DragEvent, type ChangeEvent } from "react";
+import { Upload } from "lucide-react";
+import { AdminNotice } from "@/components/admin/AdminFeedback";
 import {
   deleteMedia,
   registerUploadedMedia,
@@ -29,7 +31,7 @@ type MediaItem = {
 type UploadItem = {
   id: string;
   file: File;
-  status: "queued" | "uploading" | "done" | "duplicate" | "error";
+  status: "queued" | "uploading" | "registering" | "done" | "duplicate" | "error" | "cancelled";
   progress: number;
   message?: string;
 };
@@ -54,7 +56,8 @@ function errorText(error: unknown) {
 
 export function MediaLibrary({ items }: { items: MediaItem[] }) {
   const router = useRouter();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const activeRequests = useRef(new Map<string, XMLHttpRequest>());
+  const cancelledUploads = useRef(new Set<string>());
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -62,6 +65,14 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
   const [view, setView] = useState<"grid" | "list">("grid");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [savingMetadataId, setSavingMetadataId] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [noticeTone, setNoticeTone] = useState<"success" | "error">("success");
+
+  function notify(message: string, tone: "success" | "error" = "success") {
+    setNoticeTone(tone);
+    setNotice(message);
+  }
 
   const filteredItems = useMemo(() => {
     const filtered = items.filter((item) => {
@@ -75,8 +86,12 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
         : right.created_at.localeCompare(left.created_at),
     );
   }, [items, search, sort, typeFilter]);
+  const pageSize = 48;
+  const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+  const visibleItems = filteredItems.slice(page * pageSize, (page + 1) * pageSize);
 
   function addFiles(files: FileList | File[]) {
+    if (files.length === 0) return;
     const additions: UploadItem[] = Array.from(files).map((file) => {
       const invalid = !allowedTypes.has(file.type)
         ? "Format file tidak didukung."
@@ -92,6 +107,13 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
       };
     });
     setUploads((current) => [...current, ...additions]);
+    const readyCount = additions.filter((item) => item.status === "queued").length;
+    const rejectedCount = additions.length - readyCount;
+    if (rejectedCount > 0) {
+      notify(`${readyCount} gambar siap diunggah; ${rejectedCount} file ditolak karena format atau ukurannya.`, "error");
+    } else {
+      notify(`${readyCount} gambar siap diunggah. Tekan “Unggah semua” untuk melanjutkan.`);
+    }
   }
 
   function onFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -99,12 +121,17 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
     event.currentTarget.value = "";
   }
 
-  function onDrop(event: DragEvent<HTMLDivElement>) {
+  function onDrop(event: DragEvent<HTMLLabelElement>) {
     event.preventDefault();
     if (event.dataTransfer.files.length) addFiles(event.dataTransfer.files);
   }
 
   async function runUpload(item: UploadItem) {
+    if (cancelledUploads.current.has(item.id)) {
+      cancelledUploads.current.delete(item.id);
+      return;
+    }
+
     setNotice("");
     setUploads((current) =>
       current.map((upload) =>
@@ -139,6 +166,7 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
               : upload,
           ),
         );
+        notify(result.status === "duplicate" ? `${item.file.name} sudah ada di pustaka media.` : `${item.file.name} berhasil diunggah.`);
         if (result.status === "saved") router.refresh();
         return;
       }
@@ -148,6 +176,7 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
         await supabase.auth.getSession();
       if (sessionError) throw sessionError;
       if (!sessionData.session) throw new Error("Sesi admin berakhir. Masuk kembali.");
+      if (cancelledUploads.current.has(item.id)) throw new Error("Unggah dibatalkan.");
 
       const safeName = item.file.name
         .normalize("NFKC")
@@ -161,6 +190,7 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
         .join("/");
       const { url, publishableKey } = getSupabaseConfig();
       const xhr = new XMLHttpRequest();
+      activeRequests.current.set(item.id, xhr);
       await new Promise<void>((resolve, reject) => {
         xhr.open("POST", `${url}/storage/v1/object/dinar-media/${encodedPath}`);
         xhr.setRequestHeader("apikey", publishableKey);
@@ -182,20 +212,35 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
           }
         };
         xhr.onload = () => {
+          activeRequests.current.delete(item.id);
           if (xhr.status >= 200 && xhr.status < 300) resolve();
           else reject(new Error(`Storage menolak file (${xhr.status}).`));
         };
-        xhr.onerror = () => reject(new Error("Koneksi terputus saat mengunggah."));
-        xhr.onabort = () => reject(new Error("Unggah dibatalkan."));
+        xhr.onerror = () => {
+          activeRequests.current.delete(item.id);
+          reject(new Error("Koneksi terputus saat mengunggah."));
+        };
+        xhr.onabort = () => {
+          activeRequests.current.delete(item.id);
+          reject(new Error("Unggah dibatalkan."));
+        };
         xhr.send(item.file);
       });
 
+      setUploads((current) =>
+        current.map((upload) =>
+          upload.id === item.id
+            ? { ...upload, status: "registering", progress: 95, message: "Mendaftarkan media..." }
+            : upload,
+        ),
+      );
       const result = await registerUploadedMedia(
         storagePath,
         item.file.name,
         "",
         "",
       );
+      cancelledUploads.current.delete(item.id);
       setUploads((current) =>
         current.map((upload) =>
           upload.id === item.id
@@ -211,15 +256,20 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
             : upload,
         ),
       );
+      notify(result.status === "duplicate" ? `${item.file.name} sudah ada di pustaka media.` : `${item.file.name} berhasil diunggah.`);
       if (result.status === "saved") router.refresh();
     } catch (error) {
+      const cancelled =
+        cancelledUploads.current.has(item.id) || errorText(error) === "Unggah dibatalkan.";
+      cancelledUploads.current.delete(item.id);
       setUploads((current) =>
         current.map((upload) =>
           upload.id === item.id
-            ? { ...upload, status: "error", message: errorText(error) }
+            ? { ...upload, status: cancelled ? "cancelled" : "error", message: cancelled ? "Unggah dibatalkan." : errorText(error) }
             : upload,
         ),
       );
+      if (!cancelled) notify(errorText(error), "error");
     }
   }
 
@@ -231,6 +281,14 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
     setBusy(false);
   }
 
+  function cancelUpload(id: string) {
+    cancelledUploads.current.add(id);
+    activeRequests.current.get(id)?.abort();
+    setUploads((current) => current.map((upload) => upload.id === id && upload.status === "queued"
+      ? { ...upload, status: "cancelled", message: "Unggah dibatalkan." }
+      : upload));
+  }
+
   async function removeItem(item: MediaItem) {
     if (!window.confirm(`Hapus ${item.filename}? Tindakan ini tidak dapat dibatalkan.`)) {
       return;
@@ -240,13 +298,27 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
     try {
       const result = await deleteMedia(formData);
       if (result.status === "in-use") {
-        setNotice(`Tidak dapat menghapus; digunakan oleh ${result.usages.join(", ")}.`);
+        notify(`Tidak dapat menghapus; digunakan oleh ${result.usages.join(", ")}.`, "error");
         return;
       }
-      setNotice("");
+      notify("Media berhasil dihapus.");
       router.refresh();
     } catch (error) {
-      setNotice(errorText(error));
+      notify(errorText(error), "error");
+    }
+  }
+
+  async function saveMetadata(formData: FormData) {
+    const id = String(formData.get("id") ?? "");
+    setSavingMetadataId(id);
+    try {
+      await updateMediaMetadata(formData);
+      notify("Detail media berhasil disimpan.");
+      router.refresh();
+    } catch (error) {
+      notify(errorText(error), "error");
+    } finally {
+      setSavingMetadataId(null);
     }
   }
 
@@ -254,37 +326,31 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
     <div className="admin-content">
       <div className="admin-page-heading">
         <div>
-          <p className="admin-eyebrow">ASSET MANAGEMENT</p>
-          <h1 className="admin-page-title">Media Library</h1>
+          <p className="admin-eyebrow">FOTO WEBSITE</p>
+          <h1 className="admin-page-title">Pustaka media</h1>
           <p className="admin-page-description">
             {items.length} file tersimpan di Supabase Storage.
           </p>
         </div>
-        <button
-          className="admin-button admin-button--primary"
-          type="button"
-          onClick={() => inputRef.current?.click()}
-        >
-          Pilih gambar
-        </button>
       </div>
 
-      <input
-        ref={inputRef}
-        className="admin-visually-hidden"
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/svg+xml"
-        multiple
-        onChange={onFileChange}
-      />
-      <div
+      <label
         className="admin-upload-drop"
         onDragOver={(event) => event.preventDefault()}
         onDrop={onDrop}
       >
-        <strong>Tarik gambar ke sini</strong>
-        <span>JPG, PNG, WebP, atau SVG aman · Maksimal 10 MB per file</span>
-      </div>
+        <Upload size={26} aria-hidden="true" />
+        <strong>PILIH GAMBAR BARU DARI PERANGKAT</strong>
+        <span>Klik di sini atau seret gambar ke area ini.</span>
+        <small>JPG, PNG, WebP, atau SVG · Maks. 10 MB per file</small>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/svg+xml"
+          multiple
+          aria-label="Pilih gambar baru dari perangkat"
+          onChange={onFileChange}
+        />
+      </label>
 
       {uploads.length > 0 && (
         <section className="admin-upload-queue" aria-label="Antrean unggahan">
@@ -317,23 +383,36 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
                   Coba lagi
                 </button>
               )}
+              {(upload.status === "queued" || (upload.status === "uploading" && upload.file.type !== "image/svg+xml")) && (
+                <button type="button" className="admin-text-button" onClick={() => cancelUpload(upload.id)}>
+                  Batalkan
+                </button>
+              )}
+              {upload.status === "cancelled" && (
+                <button type="button" className="admin-text-button" disabled={busy} onClick={() => {
+                  cancelledUploads.current.delete(upload.id);
+                  setUploads((current) => current.map((entry) => entry.id === upload.id ? { ...entry, status: "queued", message: undefined } : entry));
+                }}>
+                  Ulangi
+                </button>
+              )}
             </div>
           ))}
         </section>
       )}
-      {notice && <p className="admin-alert admin-alert--error" role="alert">{notice}</p>}
+      <AdminNotice message={notice} tone={noticeTone} />
 
       <div className="admin-media-toolbar">
         <input
           aria-label="Cari nama file"
           placeholder="Cari nama file..."
           value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
+          onChange={(event) => { setSearch(event.currentTarget.value); setPage(0); }}
         />
         <select
           aria-label="Filter tipe file"
           value={typeFilter}
-          onChange={(event) => setTypeFilter(event.currentTarget.value)}
+          onChange={(event) => { setTypeFilter(event.currentTarget.value); setPage(0); }}
         >
           <option value="all">Semua format</option>
           <option value="image/jpeg">JPEG</option>
@@ -352,7 +431,7 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
       </div>
 
       <div className={view === "grid" ? "admin-media-grid" : "admin-media-list"}>
-        {filteredItems.map((item) => (
+        {visibleItems.map((item) => (
           <article className="admin-media-card" key={item.id}>
             <div className="admin-media-card__image">
               <Image
@@ -370,7 +449,7 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
                 Dipakai {item.usage.length} tempat: {item.usage.map((use) => use.label).join(", ")}
               </span>
             )}
-            <form action={updateMediaMetadata} className="admin-media-edit">
+            <form action={saveMetadata} className="admin-media-edit">
               <input type="hidden" name="id" value={item.id} />
               <label>
                 Alt text
@@ -380,7 +459,9 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
                 Deskripsi
                 <input name="description" defaultValue={item.description} maxLength={500} />
               </label>
-              <button className="admin-button admin-button--secondary" type="submit">Simpan detail</button>
+              <button className="admin-button admin-button--secondary" type="submit" disabled={savingMetadataId === item.id}>
+                {savingMetadataId === item.id ? "Menyimpan..." : "Simpan detail"}
+              </button>
             </form>
             <div className="admin-media-actions">
               <button
@@ -389,9 +470,9 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(item.public_url);
-                    setNotice("URL media disalin.");
+                    notify("URL media disalin.");
                   } catch {
-                    setNotice("URL tidak dapat disalin. Salin dari alamat gambar secara manual.");
+                    notify("URL tidak dapat disalin. Salin dari alamat gambar secara manual.", "error");
                   }
                 }}
               >
@@ -412,6 +493,13 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
           <p className="admin-empty">Tidak ada media yang sesuai dengan filter.</p>
         )}
       </div>
+      {filteredItems.length > pageSize && (
+        <div className="admin-pagination" aria-label="Halaman media">
+          <span>{page + 1} / {pageCount} · {filteredItems.length} file</span>
+          <button type="button" className="admin-button admin-button--secondary" disabled={page === 0} onClick={() => setPage((current) => current - 1)}>Sebelumnya</button>
+          <button type="button" className="admin-button admin-button--secondary" disabled={page + 1 >= pageCount} onClick={() => setPage((current) => current + 1)}>Berikutnya</button>
+        </div>
+      )}
     </div>
   );
 }

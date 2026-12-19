@@ -8,25 +8,31 @@ import {
   catalogCategories,
   transactionLabels,
 } from "@/data/catalog";
+import { catalogAdditions } from "@/data/catalog-additions";
 import { editorialImages } from "@/data/gallery";
-import { bundling, paketBusana, wedding } from "@/data/packages";
+import { bundling as fallbackBundling, paketBusana as fallbackPaketBusana, wedding as fallbackWedding } from "@/data/packages";
 import {
   makeupCatalog,
   publicWeddingPackage,
-  publicWisudaPackage,
 } from "@/data/public-listings";
-import { jahit, payet, sewaItem } from "@/data/pricing";
+import { jahit as fallbackJahit, payet as fallbackPayet, sewaItem as fallbackSewaItem } from "@/data/pricing";
 import { makeupAcara, pengantin, wisuda } from "@/data/services";
 import { formatRupiah, priceLabel, startingPriceLabel } from "@/lib/price";
 import { pageMetadata } from "@/lib/seo";
 import type { PayetValue } from "@/types/content";
+import { getPublishedCatalog } from "@/lib/cms/public-catalog";
+import { getPublishedPackages, getPublishedPage, getPublishedPricing } from "@/lib/cms/public-content";
 
-export const metadata = pageMetadata({
-  title: "Price List Makeup, Kebaya & Busana Malang",
-  description:
-    "Daftar harga makeup wisuda dan pengantin, jahit kebaya, payet, busana, dan paket wedding Dinar Weddover. Harga akhir serta ketersediaan dikonfirmasi admin.",
-  path: "/price-list/",
-});
+const fallbackDescription = "Daftar harga makeup wisuda dan pengantin, jahit kebaya, payet, busana, dan paket wedding Dinar Weddover. Harga akhir serta ketersediaan dikonfirmasi admin.";
+
+export async function generateMetadata() {
+  const page = await getPublishedPage("/price-list/");
+  return pageMetadata({
+    title: page?.title ?? "Price List Makeup, Kebaya & Busana Malang",
+    description: page?.subtitle || fallbackDescription,
+    path: "/price-list/",
+  });
+}
 
 type PriceRow = { name: string; price: string; detail?: string };
 
@@ -34,6 +40,11 @@ function payetLabel(value: PayetValue): string | null {
   if (typeof value === "number") return `Mulai ${formatRupiah(value)}`;
   if (value === "tanya") return "Minta Penawaran";
   return null;
+}
+
+function asPayetValue(value: unknown, fallback: number | null = null): PayetValue {
+  if (typeof value === "number" || value === "tanya") return value;
+  return fallback;
 }
 
 function PriceTable({ rows }: { rows: PriceRow[] }) {
@@ -64,34 +75,98 @@ function PriceTable({ rows }: { rows: PriceRow[] }) {
   );
 }
 
-function payetRows(type: "minimalis" | "full"): PriceRow[] {
-  return payet.flatMap((item) => {
+function payetRows(items: typeof fallbackPayet, type: "minimalis" | "full"): PriceRow[] {
+  return items.flatMap((item) => {
     const value = item[type];
     const price = payetLabel(value);
     return price === null ? [] : [{ name: item.nama, price }];
   });
 }
 
-export default function PriceListPage() {
-  const maleCatalog = catalog.filter((item) => item.kategori === "pria");
-  const listedCatalog = [
-    ...catalog.filter((item) => item.kategori !== "pria"),
-    ...makeupCatalog,
-  ];
-  const weddingAndBundles = [publicWeddingPackage, ...wedding, ...bundling];
-
+export default async function PriceListPage() {
+  const [page, cmsCatalog, cmsPrices, packages] = await Promise.all([
+    getPublishedPage("/price-list/"),
+    getPublishedCatalog(),
+    getPublishedPricing(),
+    getPublishedPackages(),
+  ]);
+  const sourceCatalog = cmsCatalog ?? [...catalog, ...catalogAdditions, ...makeupCatalog];
+  const maleCatalog = sourceCatalog.filter((item) => item.kategori === "pria");
+  const listedCatalog = sourceCatalog.filter((item) => item.kategori !== "pria");
+  const cmsMakeup = packages.filter((item) => item.package_type === "makeup");
+  const cmsWisuda = cmsMakeup.filter((item) => item.slug.includes("wisuda") && item.slug !== "makeup-website-wisuda");
+  const cmsBridal = cmsMakeup.filter((item) => item.slug.includes("pengantin"));
+  const weddingAndBundles = packages.length
+    ? packages.filter((item) => item.package_type === "wedding" || item.package_type === "bundling").map((item) => ({
+        nama: item.name,
+        rangkaian: item.description,
+        harga: item.price,
+        verif: item.price_verified,
+        published: item.price_published,
+        mulai: item.starting_price,
+      }))
+    : [publicWeddingPackage, ...fallbackWedding, ...fallbackBundling];
+  const wisudaPackages = cmsWisuda.length
+    ? cmsWisuda.map((item) => ({
+        nama: item.name.replace(/^wisuda\s+/i, ""),
+        fasilitas: item.items.map((entry) => entry.label).join(", ") || item.description,
+        harga: item.price,
+        verif: item.price_verified,
+        published: item.price_published,
+        mulai: item.starting_price,
+      }))
+    : wisuda;
+  const pengantinPackages = cmsBridal.length
+    ? cmsBridal.map((item) => ({
+        nama: item.name.replace(/^pengantin\s+/i, ""),
+        fasilitas: item.items.map((entry) => entry.label).join(", ") || item.description,
+        harga: item.price,
+        verif: item.price_verified,
+        published: item.price_published,
+        mulai: item.starting_price,
+      }))
+    : pengantin;
+  const cmsClothing = packages.filter((item) => item.package_type === "clothing");
+  const clothingPackages = cmsClothing.length
+    ? cmsClothing.map((item) => ({
+        nama: item.name,
+        rincian: item.description,
+        harga: item.price,
+        verif: item.price_verified,
+        published: item.price_published,
+        mulai: item.starting_price,
+      }))
+    : fallbackPaketBusana;
+  const priceGroup = (category: string) => cmsPrices.filter((item) => item.category === category);
+  const sewingPrices = priceGroup("jahit").length
+    ? priceGroup("jahit").map((item) => ({ nama: item.name, harga: item.price, verif: item.price_verified, published: item.price_published, mulai: item.starting_price }))
+    : fallbackJahit;
+  const rentalPrices = priceGroup("sewa").length
+    ? priceGroup("sewa").map((item) => ({ nama: item.name, harga: item.price, verif: item.price_verified, published: item.price_published, mulai: item.starting_price }))
+    : fallbackSewaItem;
+  const payetPrices = priceGroup("payet").length
+    ? priceGroup("payet").map((item) => {
+        const minimalis = item.details.minimalis;
+        const full = item.details.full;
+        return {
+          nama: item.name,
+          minimalis: asPayetValue(minimalis, item.price),
+          full: asPayetValue(full),
+        };
+      })
+    : fallbackPayet;
   return (
     <>
       <PageHero
         eyebrow="Price List"
-        title={
+        title={page?.title ? <>{page.title}</> : (
           <>
             Harga layanan Dinar
             <br />
             <em>Weddover.</em>
           </>
-        }
-        description="Gunakan daftar ini sebagai titik awal. Harga yang tercantum pada katalog Dinar ditampilkan sebagai contoh; jadwal, ketersediaan, dan harga akhir dikonfirmasi admin."
+        )}
+        description={page?.subtitle || "Gunakan daftar ini sebagai titik awal. Jadwal, ketersediaan, dan harga akhir dikonfirmasi admin."}
         image={editorialImages.katalogHero}
       >
         <nav className="price-nav" aria-label="Kategori harga">
@@ -125,13 +200,8 @@ export default function PriceListPage() {
           </div>
           <PriceTable
             rows={[
-              {
-                name: publicWisudaPackage.nama,
-                detail: publicWisudaPackage.fasilitas,
-                price: priceLabel(publicWisudaPackage),
-              },
-              ...wisuda.map((item) => ({
-                name: `Wisuda ${item.nama}`,
+              ...wisudaPackages.map((item) => ({
+                name: item.nama,
                 detail: item.fasilitas,
                 price: priceLabel(item),
               })),
@@ -153,7 +223,7 @@ export default function PriceListPage() {
             </ConsultationButton>
           </div>
           <PriceTable
-            rows={pengantin.map((item) => ({
+            rows={pengantinPackages.map((item) => ({
               name: `${item.nama} by Owner`,
               detail: item.fasilitas,
               price: priceLabel(item),
@@ -216,7 +286,7 @@ export default function PriceListPage() {
           />
           <h3 className="price-section-title">Paket Busana</h3>
           <PriceTable
-            rows={paketBusana.map((item) => ({
+            rows={clothingPackages.map((item) => ({
               name: item.nama,
               detail: item.rincian,
               price: priceLabel(item, "Minta Penawaran"),
@@ -243,7 +313,7 @@ export default function PriceListPage() {
             <div className="price-panel">
               <h3>Sewa per Item</h3>
               <PriceTable
-                rows={sewaItem.map((item) => ({
+                rows={rentalPrices.map((item) => ({
                   name: item.nama,
                   price: priceLabel(item),
                 }))}
@@ -277,7 +347,7 @@ export default function PriceListPage() {
             <div className="price-panel">
               <h3>Jasa Jahit</h3>
               <PriceTable
-                rows={jahit.map((item) => ({
+                rows={sewingPrices.map((item) => ({
                   name: item.nama,
                   price: startingPriceLabel(
                     { ...item, mulai: true },
@@ -293,11 +363,11 @@ export default function PriceListPage() {
               <h3>Jasa Payet</h3>
               <div>
                 <h4>Payet Minimalis</h4>
-                <PriceTable rows={payetRows("minimalis")} />
+                <PriceTable rows={payetRows(payetPrices, "minimalis")} />
               </div>
               <div>
                 <h4>Full Payet</h4>
-                <PriceTable rows={payetRows("full")} />
+                <PriceTable rows={payetRows(payetPrices, "full")} />
               </div>
               <p className="section-note">
                 Bahan payet termasuk dalam tarif. Pengerjaan ekspres dan kain
@@ -334,6 +404,7 @@ export default function PriceListPage() {
               price: priceLabel(item, "Minta Penawaran"),
             }))}
           />
+          <p className="section-note section-note--light">Paket Wedding lama Rp9.000.000 masih perlu dikonfirmasi sebelum ditawarkan untuk pemesanan.</p>
         </div>
       </section>
 

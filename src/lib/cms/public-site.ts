@@ -1,8 +1,10 @@
+import { unstable_cache } from "next/cache";
 import { site, type SiteContent } from "@/data/site";
 import { siteValueSchema } from "@/lib/cms/site-settings";
 import { createPublicClient } from "@/lib/supabase/public-client";
 
-export async function getPublicSite(): Promise<SiteContent> {
+const readPublicSite = unstable_cache(
+  async (): Promise<SiteContent> => {
   if (
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
     !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
@@ -45,4 +47,11 @@ export async function getPublicSite(): Promise<SiteContent> {
     nav: parsed.data.nav,
     testimonials: parsed.data.testimonials,
   };
+  },
+  ["published-site-settings-v1"],
+  { revalidate: 300, tags: ["cms-site"] },
+);
+
+export function getPublicSite(): Promise<SiteContent> {
+  return readPublicSite();
 }

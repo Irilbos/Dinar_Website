@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminSubmitButton } from "@/components/admin/AdminFeedback";
 import { login, requestPasswordReset } from "./actions";
 
 const errorMessages: Record<string, string> = {
@@ -63,9 +64,7 @@ export default async function AdminLoginPage({
               required
             />
           </label>
-          <button type="submit" className="admin-button admin-button--primary">
-            Masuk ke dashboard
-          </button>
+          <AdminSubmitButton pendingLabel="Memeriksa akun...">Masuk ke dashboard</AdminSubmitButton>
         </form>
 
         <details className="admin-auth__reset">
@@ -75,9 +74,7 @@ export default async function AdminLoginPage({
               Email administrator
               <input name="email" type="email" required autoCapitalize="none" />
             </label>
-            <button type="submit" className="admin-button admin-button--secondary">
-              Kirim tautan reset
-            </button>
+            <AdminSubmitButton className="admin-button admin-button--secondary" pendingLabel="Mengirim...">Kirim tautan reset</AdminSubmitButton>
           </form>
         </details>
         <p className="admin-auth__footer">Akses terbatas untuk administrator.</p>

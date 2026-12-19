@@ -137,5 +137,6 @@ export type Highlight = {
   price: PriceFields;
   href: string;
   detail?: string;
+  source?: string;
   ask?: string;
 };

@@ -100,21 +100,29 @@ export const highlights: Highlight[] = [
     label: "Paket Wisuda Lily",
     price: { harga: 350000, verif: true },
     href: "/layanan/makeup#wisuda",
+    detail: "Makeup dan hijab styling.",
+    source: "package:makeup-wisuda-lily",
   },
   {
     label: "Makeup Pengantin Non-Paes by Owner",
     price: { harga: 3500000, verif: true },
     href: "/layanan/makeup#pengantin",
+    detail: "Makeup pengantin, hairdo atau hijab styling, bonus softlens dan melati.",
+    source: "package:makeup-pengantin-nonpaes",
   },
   {
     label: "Wedding Package Silver by Owner",
     price: { harga: 7500000, verif: true },
     href: "/paket-wedding#by-owner",
+    detail: "Akad atau resepsi.",
+    source: "package:wedding-silver",
   },
   {
     label: "Jasa Jahit Kebaya",
     price: { harga: jahit[0].harga, verif: jahit[0].verif, mulai: true },
     href: "/layanan/kebaya-busana#jahit",
+    detail: "Harga mulai; rincian mengikuti model dan pengerjaan.",
+    source: "pricing:jahit:Kebaya",
   },
 ];
 

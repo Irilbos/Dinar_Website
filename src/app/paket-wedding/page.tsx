@@ -1,35 +1,84 @@
-import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { ConsultationButton } from "@/components/forms/ConsultationButton";
 import { PageHero } from "@/components/ui/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { editorialImages } from "@/data/gallery";
-import { bonusWedding, bundling, wedding, woServices } from "@/data/packages";
+import { bonusWedding, bundling as fallbackBundling, wedding as fallbackWedding, woServices } from "@/data/packages";
 import { publicWeddingPackage } from "@/data/public-listings";
 import { formatRupiah, priceLabel } from "@/lib/price";
 import { pageMetadata } from "@/lib/seo";
+import { getPublishedPage, getPublishedPackages, type PublishedPackage } from "@/lib/cms/public-content";
 
-export const metadata = pageMetadata({
-  title: "Paket Wedding Malang – Dinar Weddover",
-  description:
-    "Bandingkan paket makeup dan busana pengantin, dokumentasi, tenda, serta dekorasi dari Dinar Weddover Malang.",
-  path: "/paket-wedding/",
-});
+const fallbackDescription = "Bandingkan paket makeup dan busana pengantin, dokumentasi, tenda, serta dekorasi dari Dinar Weddover Malang.";
 
-export default function WeddingPage() {
+export async function generateMetadata() {
+  const page = await getPublishedPage("/paket-wedding/");
+  return pageMetadata({
+    title: page?.title ?? "Paket Wedding Malang – Dinar Weddover",
+    description: page?.subtitle || fallbackDescription,
+    path: "/paket-wedding/",
+  });
+}
+
+function packageItems(item: PublishedPackage) {
+  return item.items.map((entry) => entry.label);
+}
+
+export default async function WeddingPage() {
+  const [cmsPage, cmsPackages] = await Promise.all([
+    getPublishedPage("/paket-wedding/"),
+    getPublishedPackages(),
+  ]);
+  const publishedWedding = cmsPackages.filter((item) => item.package_type === "wedding");
+  const websiteWedding = publishedWedding.find((item) => item.slug === "wedding-website-wedding");
+  const byOwner = publishedWedding.filter((item) => item.slug !== "wedding-website-wedding");
+  const wedding = byOwner.length ? byOwner.map((item) => ({
+    id: item.slug,
+    nama: item.name,
+    harga: item.price,
+    verif: item.price_verified,
+    published: item.price_published,
+    mulai: item.starting_price,
+    rangkaian: item.description,
+    fasilitas: packageItems(item),
+  })) : fallbackWedding;
+  const cmsBundles = cmsPackages.filter((item) => item.package_type === "bundling");
+  const bundling = cmsBundles.length ? cmsBundles.map((item) => ({
+    id: item.slug,
+    nama: item.name,
+    harga: item.price,
+    verif: item.price_verified,
+    published: item.price_published,
+    mulai: item.starting_price,
+    rangkaian: item.description,
+    rincian: item.items.map((entry) => [entry.label, entry.description] as [string, string]),
+    catatan: item.items.filter((entry) => entry.is_optional).map((entry) => entry.label).join(" · "),
+  })) : fallbackBundling;
+  const websitePackage = websiteWedding ? {
+    ...publicWeddingPackage,
+    nama: websiteWedding.name,
+    harga: websiteWedding.price,
+    verif: websiteWedding.price_verified,
+    published: websiteWedding.price_published,
+    mulai: websiteWedding.starting_price,
+    rangkaian: websiteWedding.description,
+    fasilitas: packageItems(websiteWedding),
+  } : publicWeddingPackage;
+  const pageTitle = cmsPage?.title;
+  const pageDescription = cmsPage?.subtitle;
   return (
     <>
       <PageHero
         eyebrow="Paket Wedding"
-        title={<>Satu hari istimewa,<br /><em>disiapkan bersama.</em></>}
-        description="Mulai dari makeup dan busana hingga dokumentasi, tenda, serta dekorasi. Ceritakan kebutuhanmu untuk mendapat rincian penawaran yang sesuai."
+        title={pageTitle ? <>{pageTitle}</> : <>Satu hari istimewa,<br /><em>disiapkan bersama.</em></>}
+        description={pageDescription || "Mulai dari makeup dan busana hingga dokumentasi, tenda, serta dekorasi. Ceritakan kebutuhanmu untuk mendapat rincian penawaran yang sesuai."}
         image={editorialImages.weddingHero}
       >
         <ConsultationButton type="wedding" className="button button--solid">
           Susun Paket Wedding <ArrowUpRight size={16} aria-hidden="true" />
         </ConsultationButton>
-        <Link href="/kontak#booking" className="button button--outline">Tanya Admin</Link>
+        <ConsultationButton type="wedding" className="button button--outline">Tanya Admin</ConsultationButton>
       </PageHero>
 
       <section
@@ -47,31 +96,31 @@ export default function WeddingPage() {
                   dalam satu <em>rangkaian</em>.
                 </>
               }
-              description="Paket yang tercantum pada website Dinar, dengan makeup, busana pengantin, keluarga, dan kembar mayang."
+              description="Paket lama ini tercatat pada daftar Dinar. Status dan ketersediaannya perlu dikonfirmasi sebelum pemesanan."
             />
           </div>
           <div className="public-wedding-package">
             <div className="public-wedding-package__summary">
-              <p className="eyebrow">{publicWeddingPackage.nama}</p>
-              <h3>{publicWeddingPackage.rangkaian}</h3>
+              <p className="eyebrow">{websitePackage.nama}</p>
+              <h3>{websitePackage.rangkaian}</h3>
               <p className="public-wedding-package__price">
-                {priceLabel(publicWeddingPackage)}
+                {priceLabel(websitePackage)}
               </p>
               <p className="public-wedding-package__note">
-                Harga tercantum pada website Dinar; jadwal dan rincian akhir
-                dikonfirmasi admin.
+                Paket lama Rp9.000.000. Admin perlu mengonfirmasi status, harga,
+                dan rincian sebelum pemesanan.
               </p>
               <ConsultationButton
                 type="wedding"
-                prefill={{ pilih: "Paket Wedding Rp9.000.000" }}
+                prefill={{ pilih: "Konfirmasi status Paket Wedding lama Rp9.000.000" }}
                 className="button button--solid"
               >
-                Pesan Paket Wedding
+                Konfirmasi status paket
                 <ArrowUpRight size={16} aria-hidden="true" />
               </ConsultationButton>
             </div>
             <ul className="public-wedding-package__list">
-              {publicWeddingPackage.fasilitas.map((facility) => (
+              {websitePackage.fasilitas.map((facility) => (
                 <li key={facility}>
                   <Check size={15} aria-hidden="true" />
                   {facility}

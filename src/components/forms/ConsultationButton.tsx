@@ -1,11 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useConsultation } from "@/components/forms/ConsultationProvider";
-import {
-  consultationHref,
-  type ConsultationPrefill,
-} from "@/lib/consultation";
+import { useWhatsAppNumber } from "@/components/forms/ConsultationProvider";
+import { consultationHref, type ConsultationPrefill } from "@/lib/consultation";
 import { cn } from "@/lib/utils";
 import type { FormType } from "@/types/content";
 
@@ -15,6 +12,7 @@ type ConsultationButtonProps = {
   children: ReactNode;
   className?: string;
   ariaLabel?: string;
+  onClick?: () => void;
 };
 
 export function ConsultationButton({
@@ -23,29 +21,17 @@ export function ConsultationButton({
   children,
   className,
   ariaLabel,
+  onClick,
 }: ConsultationButtonProps) {
-  const consultation = useConsultation();
-  const href = consultationHref(type, prefill);
-
+  const phoneNumber = useWhatsAppNumber();
   return (
     <a
-      href={href}
+      href={consultationHref(type, prefill, phoneNumber)}
       className={cn(className)}
       aria-label={ariaLabel}
-      onClick={(event) => {
-        if (
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey ||
-          event.button !== 0
-        ) {
-          return;
-        }
-        if (!consultation) return;
-        event.preventDefault();
-        consultation.openConsultation(type, prefill);
-      }}
+      onClick={onClick}
+      target="_blank"
+      rel="noopener noreferrer"
     >
       {children}
     </a>

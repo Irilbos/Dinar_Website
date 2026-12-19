@@ -10,6 +10,10 @@
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "data:check": "node scripts/check-data-parity.mjs",
+    "cms:backup": "node --env-file=.env.local scripts/backup-cms-data.mjs",
+    "cms:restore": "node --env-file=.env.local --import tsx scripts/restore-cms-content.mts",
+    "cms:parity": "node --env-file=.env.local --import tsx scripts/check-cms-parity.mts",
+    "cms:migration:check": "node --env-file=.env.local scripts/apply-cms-migration.mjs --status",
     "cms:bootstrap-admin": "node --env-file=.env.local scripts/bootstrap-admin.mjs",
     "cms:seed": "node --env-file=.env.local --import tsx scripts/migrate-content.mts"
   },

@@ -9,18 +9,22 @@ import { makeupCatalog } from "@/data/public-listings";
 import { getPublishedCatalog } from "@/lib/cms/public-catalog";
 import type { CatalogItem } from "@/types/content";
 import { pageMetadata } from "@/lib/seo";
+import { getPublishedPage } from "@/lib/cms/public-content";
 
-export const metadata = pageMetadata({
-  title: "Katalog Busana & Makeup Pengantin Malang",
-  description:
-    "Jelajahi katalog busana pengantin, ready-to-wear, dan makeup Dinar Weddover dengan harga serta rating yang tercantum. Cek ketersediaan melalui WhatsApp.",
-  path: "/katalog/",
-});
+const fallbackDescription = "Jelajahi katalog busana pengantin, ready-to-wear, dan makeup Dinar Weddover dengan harga serta rating yang tercantum. Cek ketersediaan melalui WhatsApp.";
+
+export async function generateMetadata() {
+  const page = await getPublishedPage("/katalog/");
+  return pageMetadata({
+    title: page?.title ?? "Katalog Busana & Makeup Pengantin Malang",
+    description: page?.subtitle || fallbackDescription,
+    path: "/katalog/",
+  });
+}
 
 export default async function CatalogPage() {
-  const publishedCatalog = await getPublishedCatalog();
+  const [publishedCatalog, page] = await Promise.all([getPublishedCatalog(), getPublishedPage("/katalog/")]);
   const localCatalog: CatalogItem[] = [...catalog, ...catalogAdditions, ...makeupCatalog]
-    .filter((item) => !["KW-01", "BH-01", "BW-01"].includes(item.kode))
     .map((item) => ({
       ...item,
       foto: item.foto || catalogPhotoFallbacks[item.kode] || "",
@@ -30,8 +34,8 @@ export default async function CatalogPage() {
     <>
       <PageHero
         eyebrow="Katalog Dinar"
-        title={<>Koleksi untuk momen<br /><em>yang kamu rayakan.</em></>}
-        description="Temukan busana pengantin, ready-to-wear, busana keluarga, dan katalog makeup pengantin. Cek harga serta rating yang tercantum; stok dan jadwal dikonfirmasi admin."
+        title={page?.title ? <>{page.title}</> : <>Koleksi untuk momen<br /><em>yang kamu rayakan.</em></>}
+        description={page?.subtitle || "Temukan busana pengantin, ready-to-wear, busana keluarga, dan katalog makeup pengantin."}
         image={editorialImages.katalogHero}
       >
         <a href="#katalog" className="button button--solid">

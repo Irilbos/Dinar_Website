@@ -2,7 +2,7 @@ import type { ContactInfo, NavItem, Testimonial } from "@/types/content";
 
 export const site = {
   name: "Dinar Weddover",
-  tagline: "Makeup & Kebaya Atelier",
+  tagline: "Wedding, Makeup & Kebaya Atelier",
   description:
     "Makeup pengantin Malang, sewa kebaya, jahit kebaya, dan paket wedding Malang di Dinar Weddover. Cek harga dan konsultasi lewat WhatsApp.",
   url: "https://dinarweddover.com",

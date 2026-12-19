@@ -1,7 +1,7 @@
 "use server";
 
 import { createHash, randomUUID } from "node:crypto";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import sharp from "sharp";
 import { z } from "zod";
@@ -48,6 +48,13 @@ function text(formData: FormData, key: string) {
 
 function checked(formData: FormData, key: string) {
   return formData.get(key) === "on";
+}
+
+function adminReturnPath(formData: FormData) {
+  const requested = text(formData, "returnTo");
+  return ["/admin/pages/", "/admin/about/", "/admin/homepage/"].includes(requested)
+    ? requested
+    : "/admin/pages/";
 }
 
 async function selectedImage(supabase: Awaited<ReturnType<typeof createClient>>, value: string) {
@@ -110,7 +117,7 @@ async function logActivity(
     entity_type: entityType,
     entity_id: entityId,
   });
-  if (error) throw new Error(`The change was saved, but activity logging failed: ${error.message}`);
+  if (error) console.error(`Could not save activity log entry: ${error.message}`);
 }
 
 function publicRoutes(moduleName: ModuleName, pathValue?: string) {
@@ -123,7 +130,19 @@ function publicRoutes(moduleName: ModuleName, pathValue?: string) {
   return [];
 }
 
-export async function saveCmsRecord(formData: FormData) {
+function revalidateCmsModule(moduleName: ModuleName) {
+  const tagByModule: Partial<Record<ModuleName, string>> = {
+    pages: "cms-pages",
+    catalog: "cms-catalog",
+    services: "cms-services",
+    packages: "cms-packages",
+    pricing: "cms-pricing",
+  };
+  const tag = tagByModule[moduleName];
+  if (tag) revalidateTag(tag, "max");
+}
+
+async function saveCmsRecordImpl(formData: FormData) {
   const profile = await requireAdmin();
   const moduleName = moduleSchema.parse(text(formData, "module"));
   const rawId = text(formData, "id");
@@ -143,8 +162,20 @@ export async function saveCmsRecord(formData: FormData) {
         title: text(formData, "title"),
         subtitle: text(formData, "subtitle"),
       });
+    const contentSource = text(formData, "content_json").trim();
+    let content: Record<string, unknown> = {};
+    if (contentSource) {
+      let parsedContent: unknown;
+      try {
+        parsedContent = JSON.parse(contentSource);
+      } catch {
+        redirect("/admin/pages/?error=save");
+      }
+      content = z.record(z.string(), z.unknown()).parse(parsedContent);
+    }
     payload = {
       ...values,
+      content,
       path: pathValue.endsWith("/") ? pathValue : `${pathValue}/`,
       status: "draft",
       updated_by: profile.user_id,
@@ -246,6 +277,21 @@ export async function saveCmsRecord(formData: FormData) {
       show_on_homepage: checked(formData, "show_on_homepage"),
       updated_by: profile.user_id,
     };
+    const itemLines = text(formData, "items").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    if (itemLines.length > 100) redirect("/admin/packages/?error=save");
+    const labels = new Set<string>();
+    payload.package_items = itemLines.map((line, index) => {
+      const [rawLabel = "", rawDescription = "", rawOptional = ""] = line.split("|").map((part) => part.trim());
+      const label = z.string().min(1).max(200).parse(rawLabel);
+      if (labels.has(label.toLocaleLowerCase())) throw new Error("Package inclusions must have unique labels.");
+      labels.add(label.toLocaleLowerCase());
+      return {
+        label,
+        description: z.string().max(1000).parse(rawDescription),
+        is_optional: /^(yes|ya|optional|opsional)$/i.test(rawOptional),
+        display_order: index,
+      };
+    });
   } else if (moduleName === "pricing") {
     const values = z
       .object({
@@ -255,6 +301,7 @@ export async function saveCmsRecord(formData: FormData) {
         price: money,
         unit: z.string().trim().max(80),
         display_order: integer,
+        details: z.string().max(10000),
       })
       .parse({
         category: text(formData, "category"),
@@ -263,9 +310,17 @@ export async function saveCmsRecord(formData: FormData) {
         price: text(formData, "price"),
         unit: text(formData, "unit"),
         display_order: text(formData, "display_order"),
+        details: text(formData, "details"),
       });
+    let details: Record<string, unknown> = {};
+    if (values.details.trim()) {
+      const parsedDetails = z.record(z.string(), z.unknown()).safeParse(JSON.parse(values.details));
+      if (!parsedDetails.success) redirect("/admin/pricing/?error=save");
+      details = parsedDetails.data;
+    }
     payload = {
       ...values,
+      details,
       price_verified: checked(formData, "price_verified"),
       price_published: checked(formData, "price_published"),
       starting_price: checked(formData, "starting_price"),
@@ -301,6 +356,10 @@ export async function saveCmsRecord(formData: FormData) {
   }
 
   const table = tableForModule[moduleName];
+  const packageItems = moduleName === "packages" ? payload.package_items as {
+    label: string; description: string; is_optional: boolean; display_order: number;
+  }[] : null;
+  if (moduleName === "packages") delete payload.package_items;
   let entityId = id;
   let previous: Record<string, unknown> | null = null;
   if (id) {
@@ -317,6 +376,14 @@ export async function saveCmsRecord(formData: FormData) {
     entityId = data.id;
   }
 
+  if (moduleName === "packages" && entityId && packageItems) {
+    const { error: itemsError } = await supabase.rpc("replace_package_items", {
+      p_package_id: entityId,
+      p_items: packageItems,
+    });
+    if (itemsError) throw new Error(`Could not save package inclusions: ${itemsError.message}`);
+  }
+
   const routeValue =
     moduleName === "pages" || moduleName === "seo"
       ? String(payload.path)
@@ -331,12 +398,96 @@ export async function saveCmsRecord(formData: FormData) {
     entityId,
   );
 
+  revalidateCmsModule(moduleName);
   for (const route of publicRoutes(moduleName, routeValue)) revalidatePath(route);
   revalidatePath(`/admin/${moduleName}`);
   redirect(`/admin/${moduleName}/?saved=1`);
 }
 
-export async function publishPage(formData: FormData) {
+function redirectSignal(error: unknown) {
+  return Boolean(
+    error && typeof error === "object" && "digest" in error &&
+    typeof error.digest === "string" && error.digest.startsWith("NEXT_REDIRECT"),
+  );
+}
+
+export async function saveCmsRecord(formData: FormData) {
+  try {
+    await saveCmsRecordImpl(formData);
+  } catch (error) {
+    if (redirectSignal(error)) throw error;
+    console.error("CMS record save failed", error);
+    const moduleName = moduleSchema.safeParse(text(formData, "module"));
+    redirect(`/admin/${moduleName.success ? moduleName.data : ""}/?error=save`);
+  }
+}
+
+export async function deleteCmsRecord(formData: FormData) {
+  const profile = await requireAdmin();
+  const moduleName = moduleSchema.exclude(["pages"]).parse(text(formData, "module"));
+  const id = uuid.parse(text(formData, "id"));
+  const supabase = await createClient();
+  const table = tableForModule[moduleName];
+  const { error } = await supabase.from(table).delete().eq("id", id);
+  if (error) {
+    console.error(`Could not delete ${moduleName} record`, error);
+    redirect(`/admin/${moduleName}/?error=delete`);
+  }
+  const { error: logError } = await supabase.from("activity_logs").insert({
+    actor_id: profile.user_id,
+    action: `${moduleName}_deleted`,
+    entity_type: moduleName,
+    entity_id: id,
+  });
+  if (logError) console.error(`Could not log ${moduleName} delete: ${logError.message}`);
+  for (const route of publicRoutes(moduleName)) revalidatePath(route);
+  revalidateCmsModule(moduleName);
+  revalidatePath(`/admin/${moduleName}`);
+  redirect(`/admin/${moduleName}/?deleted=1`);
+}
+
+export async function duplicateCmsRecord(formData: FormData) {
+  const profile = await requireAdmin();
+  const moduleName = moduleSchema.exclude(["pages"]).parse(text(formData, "module"));
+  const id = uuid.parse(text(formData, "id"));
+  const supabase = await createClient();
+  const table = tableForModule[moduleName];
+  const { data: original, error: loadError } = await supabase.from(table).select("*").eq("id", id).single();
+  if (loadError) redirect(`/admin/${moduleName}/?error=duplicate`);
+  const clone = { ...original } as Record<string, unknown>;
+  for (const key of ["id", "created_at", "updated_at", "published_at", "published_by"]) delete clone[key];
+  if (moduleName !== "seo") clone.created_by = profile.user_id;
+  clone.updated_by = profile.user_id;
+  const suffix = randomUUID().slice(0, 6);
+  if (moduleName === "catalog") clone.code = `${String(clone.code).slice(0, 30)}-${suffix.toUpperCase()}`;
+  else if (moduleName === "seo") clone.path = `${String(clone.path).replace(/\/$/, "")}-copy-${suffix}/`;
+  else if ("slug" in clone) clone.slug = `${String(clone.slug).slice(0, 50)}-copy-${suffix}`;
+  if ("name" in clone) clone.name = `${String(clone.name).slice(0, 180)} (Salinan)`;
+  if (moduleName === "services" || moduleName === "packages") clone.is_published = false;
+  if (moduleName === "catalog") clone.tayang = false;
+  const { data: created, error } = await supabase.from(table).insert(clone).select("id").single();
+  if (error) {
+    console.error(`Could not duplicate ${moduleName} record`, error);
+    redirect(`/admin/${moduleName}/?error=duplicate`);
+  }
+  if (moduleName === "packages") {
+    const { data: items, error: itemsError } = await supabase.from("package_items").select("label, description, is_optional, display_order").eq("package_id", id);
+    if (itemsError) redirect(`/admin/${moduleName}/?error=duplicate`);
+    if (items.length) {
+      const { error: copyItemsError } = await supabase.from("package_items").insert(items.map((item) => ({ ...item, package_id: created.id })));
+      if (copyItemsError) redirect(`/admin/${moduleName}/?error=duplicate`);
+    }
+  }
+  const { error: logError } = await supabase.from("activity_logs").insert({ actor_id: profile.user_id, action: `${moduleName}_duplicated`, entity_type: moduleName, entity_id: created.id });
+  if (logError) console.error(`Could not log ${moduleName} duplicate: ${logError.message}`);
+  revalidatePath(`/admin/${moduleName}`);
+  for (const route of publicRoutes(moduleName)) revalidatePath(route);
+  revalidateCmsModule(moduleName);
+  redirect(`/admin/${moduleName}/?duplicated=1`);
+}
+
+async function publishPageImpl(formData: FormData) {
+  const returnTo = adminReturnPath(formData);
   const profile = await requireAdmin();
   const id = uuid.parse(text(formData, "id"));
   const supabase = await createClient();
@@ -364,11 +515,13 @@ export async function publishPage(formData: FormData) {
 
   await logActivity(supabase, profile.user_id, "page_published", "pages", id);
   revalidatePath(page.path);
+  revalidateTag("cms-pages", "max");
   revalidatePath("/sitemap.xml");
-  redirect("/admin/pages/?published=1");
+  redirect(`${returnTo}?published=1`);
 }
 
-export async function unpublishPage(formData: FormData) {
+async function unpublishPageImpl(formData: FormData) {
+  const returnTo = adminReturnPath(formData);
   const profile = await requireAdmin();
   const id = uuid.parse(text(formData, "id"));
   const supabase = await createClient();
@@ -388,8 +541,69 @@ export async function unpublishPage(formData: FormData) {
 
   await logActivity(supabase, profile.user_id, "page_unpublished", "pages", id);
   revalidatePath(page.path);
+  revalidateTag("cms-pages", "max");
   revalidatePath("/sitemap.xml");
-  redirect("/admin/pages/?unpublished=1");
+  redirect(`${returnTo}?unpublished=1`);
+}
+
+async function saveAboutPageImpl(formData: FormData) {
+  const profile = await requireAdmin();
+  const id = uuid.parse(text(formData, "id"));
+  const values = z.object({
+    heroTitle: z.string().trim().min(1).max(200),
+    title: z.string().trim().min(1).max(200),
+    subtitle: z.string().trim().min(1).max(1000),
+    story: z.string().trim().max(5000),
+    values: z.array(z.string().trim().min(1).max(500)).max(12),
+    heroImageId: z.string().trim().max(64),
+    heroImageAlt: z.string().trim().max(300),
+  }).parse({
+    heroTitle: text(formData, "hero_title"),
+    title: text(formData, "seo_title"),
+    subtitle: text(formData, "subtitle"),
+    story: text(formData, "story"),
+    values: text(formData, "values").split(/\r?\n/).map((value) => value.trim()).filter(Boolean),
+    heroImageId: text(formData, "hero_image_id"),
+    heroImageAlt: text(formData, "hero_image_alt"),
+  });
+  const supabase = await createClient();
+  const { data: page, error: loadError } = await supabase.from("pages")
+    .select("*").eq("id", id).eq("path", "/tentang-dinar/").single();
+  if (loadError) throw new Error(`Could not load About page: ${loadError.message}`);
+
+  const currentContent = page.content && typeof page.content === "object" && !Array.isArray(page.content)
+    ? page.content as Record<string, unknown>
+    : {};
+  const currentAbout = currentContent.about && typeof currentContent.about === "object" && !Array.isArray(currentContent.about)
+    ? currentContent.about as Record<string, unknown>
+    : {};
+  const image = values.heroImageId ? await selectedImage(supabase, values.heroImageId) : null;
+  const content = {
+    ...currentContent,
+    about: {
+      ...currentAbout,
+      heroTitle: values.heroTitle,
+      story: values.story,
+      values: values.values,
+      ...(image ? { heroImageId: image.image_id, heroImage: image.image_path } : {}),
+      heroImageAlt: values.heroImageAlt,
+    },
+  };
+
+  await saveRevision(supabase, "pages", id, profile.user_id, page);
+  const { error } = await supabase.from("pages").update({
+    title: values.title,
+    subtitle: values.subtitle,
+    content,
+    status: "draft",
+    updated_by: profile.user_id,
+  }).eq("id", id);
+  if (error) throw new Error(`Could not save About page draft: ${error.message}`);
+
+  await logActivity(supabase, profile.user_id, "about_page_draft_saved", "pages", id);
+  revalidatePath("/admin/about");
+  revalidateTag("cms-pages", "max");
+  redirect("/admin/about/?saved=1");
 }
 
 async function loadSiteValue(supabase: Awaited<ReturnType<typeof createClient>>) {
@@ -416,10 +630,11 @@ async function saveSiteValue(
 
   await logActivity(supabase, actorId, action, "site_settings", null);
   revalidatePath("/", "layout");
+  revalidateTag("cms-site", "max");
   revalidatePath("/sitemap.xml");
 }
 
-export async function saveWebsiteSettings(formData: FormData) {
+async function saveWebsiteSettingsImpl(formData: FormData) {
   const profile = await requireAdmin();
   const supabase = await createClient();
   const current = await loadSiteValue(supabase);
@@ -477,7 +692,7 @@ export async function saveWebsiteSettings(formData: FormData) {
   redirect("/admin/settings/?saved=1");
 }
 
-export async function saveTestimonials(formData: FormData) {
+async function saveTestimonialsImpl(formData: FormData) {
   const profile = await requireAdmin();
   const supabase = await createClient();
   const current = await loadSiteValue(supabase);
@@ -517,7 +732,7 @@ export async function saveTestimonials(formData: FormData) {
   redirect("/admin/testimonials/?saved=1");
 }
 
-export async function saveNavigation(formData: FormData) {
+async function saveNavigationImpl(formData: FormData) {
   const profile = await requireAdmin();
   const supabase = await createClient();
   const current = await loadSiteValue(supabase);
@@ -561,7 +776,7 @@ export async function saveNavigation(formData: FormData) {
   redirect("/admin/navigation/?saved=1");
 }
 
-export async function saveHomepage(formData: FormData) {
+async function saveHomepageImpl(formData: FormData) {
   const profile = await requireAdmin();
   const supabase = await createClient();
   const { data: page, error: loadError } = await supabase
@@ -593,6 +808,57 @@ export async function saveHomepage(formData: FormData) {
       display_order: z.coerce.number().int().min(0).max(100).parse(orderValue || String(index)),
     };
 
+    const itemsValue = text(formData, `items_${key}`).trim();
+    if (itemsValue) {
+      let parsedItems: unknown;
+      try {
+        parsedItems = JSON.parse(itemsValue);
+      } catch {
+        redirect("/admin/homepage/?error=save");
+      }
+      nextSection.items = z.array(z.record(z.string(), z.unknown())).max(100).parse(parsedItems);
+    }
+    if (key === "services" || key === "price-examples") {
+      const count = z.coerce.number().int().min(1).max(4).parse(text(formData, `cards_${key}_count`));
+      nextSection.items = Array.from({ length: count }, (_, itemIndex) => {
+        if (key === "services") {
+          const previous = Array.isArray(section.items) && section.items[itemIndex] && typeof section.items[itemIndex] === "object"
+            ? section.items[itemIndex] as Record<string, unknown>
+            : {};
+          return {
+            ...previous,
+            number: String(itemIndex + 1).padStart(2, "0"),
+            title: z.string().trim().min(1).max(120).parse(text(formData, `card_services_title_${itemIndex}`)),
+            description: z.string().trim().max(600).parse(text(formData, `card_services_description_${itemIndex}`)),
+            cta: z.string().trim().min(1).max(100).parse(text(formData, `card_services_cta_${itemIndex}`)),
+            href: safeWebsiteHref.parse(text(formData, `card_services_href_${itemIndex}`)),
+          };
+        }
+        const source = z.enum([
+          "package:makeup-wisuda-lily",
+          "package:makeup-pengantin-nonpaes",
+          "package:wedding-silver",
+          "pricing:jahit:Kebaya",
+        ]).parse(text(formData, `card_price-examples_source_${itemIndex}`));
+        return {
+          label: z.string().trim().min(1).max(120).parse(text(formData, `card_price-examples_label_${itemIndex}`)),
+          source,
+          detail: z.string().trim().max(500).parse(text(formData, `card_price-examples_detail_${itemIndex}`)),
+          href: safeWebsiteHref.parse(text(formData, `card_price-examples_href_${itemIndex}`)),
+        };
+      });
+    }
+    if (formData.has(`body_${key}`)) {
+      nextSection.body = z.string().trim().max(2500).parse(text(formData, `body_${key}`));
+    }
+    if (formData.has(`points_${key}`)) {
+      nextSection.points = text(formData, `points_${key}`)
+        .split(/\r?\n/)
+        .map((point) => point.trim())
+        .filter(Boolean)
+        .map((point) => z.string().max(300).parse(point));
+    }
+
     if (imageId) {
       const selected = await selectedImage(supabase, imageId);
       nextSection.image_id = selected.image_id;
@@ -608,7 +874,7 @@ export async function saveHomepage(formData: FormData) {
       };
       nextSection.secondaryCta = {
         label: z.string().trim().min(1).max(100).parse(text(formData, "hero_secondary_label")),
-        href: safeWebsiteHref.parse(text(formData, "hero_secondary_href")),
+        href: "/kontak/",
       };
     }
     updatedSections.push(nextSection);
@@ -633,6 +899,7 @@ export async function saveHomepage(formData: FormData) {
 
   await logActivity(supabase, profile.user_id, "homepage_draft_saved", "pages", page.id);
   revalidatePath("/admin/homepage");
+  revalidateTag("cms-pages", "max");
   redirect("/admin/homepage/?saved=1");
 }
 
@@ -656,6 +923,21 @@ function safeFilename(filename: string) {
 
 function sha256(bytes: Uint8Array) {
   return createHash("sha256").update(bytes).digest("hex");
+}
+
+function findImageReferences(value: unknown, id: string, storagePath: string, path = ""): string[] {
+  if (typeof value === "string") {
+    return value === id || value.includes(storagePath) ? [path || "content"] : [];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap((item, index) => findImageReferences(item, id, storagePath, `${path}[${index}]`));
+  }
+  if (value && typeof value === "object") {
+    return Object.entries(value).flatMap(([key, item]) =>
+      findImageReferences(item, id, storagePath, path ? `${path}.${key}` : key),
+    );
+  }
+  return [];
 }
 
 async function findDuplicateMedia(
@@ -828,7 +1110,7 @@ export async function registerUploadedMedia(
     entity_id: result.id,
     details: { filename },
   });
-  if (logError) throw new Error(`Media uploaded, but activity logging failed: ${logError.message}`);
+  if (logError) console.error(`Could not log media upload: ${logError.message}`);
   revalidatePath("/admin/media");
   return result;
 }
@@ -924,7 +1206,7 @@ export async function uploadSanitizedSvg(formData: FormData) {
     entity_id: result.id,
     details: { filename, sanitized: true },
   });
-  if (error) throw new Error(`SVG uploaded, but activity logging failed: ${error.message}`);
+  if (error) console.error(`Could not log SVG upload: ${error.message}`);
   revalidatePath("/admin/media");
   return result;
 }
@@ -961,10 +1243,27 @@ export async function deleteMedia(formData: FormData) {
     .select("entity_type, label")
     .eq("image_id", id);
   if (usageError) throw new Error(`Could not check image usage: ${usageError.message}`);
-  if (usage.length > 0) {
+  const [{ data: pages, error: pagesError }, { data: settings, error: settingsError }] = await Promise.all([
+    supabase.from("pages").select("path, content, published_content"),
+    supabase.from("site_settings").select("setting_key, value"),
+  ]);
+  if (pagesError || settingsError) {
+    throw new Error(`Could not verify all image references: ${pagesError?.message ?? settingsError?.message}`);
+  }
+  const nestedReferences = [
+    ...pages.flatMap((page) => [
+      ...findImageReferences(page.content, id, media.storage_path, `${page.path}.content`),
+      ...findImageReferences(page.published_content, id, media.storage_path, `${page.path}.published_content`),
+    ]),
+    ...settings.flatMap((setting) => findImageReferences(setting.value, id, media.storage_path, `settings.${setting.setting_key}`)),
+  ];
+  if (usage.length > 0 || nestedReferences.length > 0) {
     return {
       status: "in-use" as const,
-      usages: usage.map((item) => `${item.entity_type}: ${item.label}`),
+      usages: [
+        ...usage.map((item) => `${item.entity_type}: ${item.label}`),
+        ...nestedReferences.map((reference) => `page/settings: ${reference}`),
+      ],
     };
   }
 
@@ -991,4 +1290,46 @@ export async function deleteMedia(formData: FormData) {
   await logActivity(supabase, profile.user_id, "media_deleted", "media", id);
   revalidatePath("/admin/media");
   return { status: "deleted" as const };
+}
+
+async function protectAdminForm(
+  action: (formData: FormData) => Promise<void>,
+  formData: FormData,
+  path: string,
+) {
+  try {
+    await action(formData);
+  } catch (error) {
+    if (redirectSignal(error)) throw error;
+    console.error(`Admin form action failed for ${path}`, error);
+    redirect(`${path}/?error=save`);
+  }
+}
+
+export async function publishPage(formData: FormData) {
+  await protectAdminForm(publishPageImpl, formData, "/admin/pages");
+}
+
+export async function unpublishPage(formData: FormData) {
+  await protectAdminForm(unpublishPageImpl, formData, "/admin/pages");
+}
+
+export async function saveWebsiteSettings(formData: FormData) {
+  await protectAdminForm(saveWebsiteSettingsImpl, formData, "/admin/settings");
+}
+
+export async function saveTestimonials(formData: FormData) {
+  await protectAdminForm(saveTestimonialsImpl, formData, "/admin/testimonials");
+}
+
+export async function saveNavigation(formData: FormData) {
+  await protectAdminForm(saveNavigationImpl, formData, "/admin/navigation");
+}
+
+export async function saveHomepage(formData: FormData) {
+  await protectAdminForm(saveHomepageImpl, formData, "/admin/homepage");
+}
+
+export async function saveAboutPage(formData: FormData) {
+  await protectAdminForm(saveAboutPageImpl, formData, "/admin/about");
 }

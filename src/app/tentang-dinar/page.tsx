@@ -14,37 +14,32 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { editorialImages, works } from "@/data/gallery";
 import { site } from "@/data/site";
 import { pageMetadata } from "@/lib/seo";
+import { getPublishedPage } from "@/lib/cms/public-content";
 
-export const metadata = pageMetadata({
-  title: "Tentang Dinar – Perias & Perancang Kebaya di Malang",
-  description:
-    "Kenali Dinar Weddover, studio rias dan busana di Malang yang menyatukan makeup pengantin, kebaya, jahit custom, dan kebutuhan wedding dalam satu atelier.",
-  path: "/tentang-dinar/",
-});
+const fallbackDescription = "Kenali Dinar Weddover, studio rias dan busana di Malang yang menyatukan makeup pengantin, kebaya, jahit custom, dan kebutuhan wedding dalam satu atelier.";
 
-const values = [
-  {
-    icon: Heart,
-    title: "Dimulai dari cerita",
-    body: "Karakter, busana, dan rangkaian acara menjadi dasar sebelum kami menentukan arah riasan. Look yang baik terasa milikmu, bukan sekadar mengikuti tren.",
-  },
-  {
-    icon: Scissors,
-    title: "Dikerjakan dengan detail",
-    body: "Dari tekstur riasan hingga jatuhnya kebaya, detail kecil diperhatikan. Ukuran dan kebutuhan fitting dibicarakan sejak awal agar hasilnya lebih tenang.",
-  },
-  {
-    icon: Sparkles,
-    title: "Ditemani sampai hari H",
-    body: "Konsultasi tidak berhenti di daftar harga. Kami membantu mengecek kecocokan paket, jadwal, dan hal-hal yang perlu disiapkan menjelang acara.",
-  },
+export async function generateMetadata() {
+  const page = await getPublishedPage("/tentang-dinar/");
+  return pageMetadata({
+    title: page?.title ?? "Tentang Dinar – Perias & Perancang Kebaya di Malang",
+    description: page?.subtitle || fallbackDescription,
+    path: "/tentang-dinar/",
+  });
+}
+
+const fallbackStory = "Dalam merancang kebaya, kami memperhatikan bentuk, bahan, ukuran, serta kenyamanan saat dikenakan. Untuk makeup pengantin, kami menyesuaikan tampilan dengan karakter, busana, dan pakem adat yang dipilih. Pengalaman akademik founder dalam bidang fashion juga menjadi dasar layanan konsultasi busana dan kelas privat.";
+const fallbackValues = [
+  "Mengikuti perkembangan gaya — Kami mendiskusikan referensi makeup dan fashion yang sesuai dengan acara dan preferensimu.",
+  "Memperhatikan karakter dan pakem — Detail rias dan busana disesuaikan dengan tradisi atau gaya yang kamu pilih.",
+  "Membantu kebutuhan acara melalui satu jalur konsultasi — Mulai dari fitting kebaya dan penentuan look hingga rekomendasi vendor.",
 ];
+const valueIcons = [Heart, Scissors, Sparkles];
 
 const steps = [
   {
     number: "01",
     title: "Ceritakan acaramu",
-    body: "Mulai lewat WhatsApp atau formulir konsultasi. Sampaikan tanggal, lokasi, dan inspirasi yang sedang kamu kumpulkan.",
+    body: "Mulai lewat WhatsApp. Sampaikan tanggal, lokasi, dan inspirasi yang sedang kamu kumpulkan.",
   },
   {
     number: "02",
@@ -63,20 +58,31 @@ const steps = [
   },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const page = await getPublishedPage("/tentang-dinar/");
+  const aboutContent = page?.content.about && typeof page.content.about === "object" && !Array.isArray(page.content.about)
+    ? page.content.about as Record<string, unknown>
+    : {};
+  const story = typeof aboutContent.story === "string" && aboutContent.story.trim()
+    ? aboutContent.story
+    : fallbackStory;
+  const workValues = Array.isArray(aboutContent.values)
+    ? aboutContent.values.filter((item): item is string => typeof item === "string")
+    : fallbackValues;
+  const aboutHeroImage = typeof aboutContent.heroImage === "string" && aboutContent.heroImage
+    ? { src: aboutContent.heroImage, alt: typeof aboutContent.heroImageAlt === "string" ? aboutContent.heroImageAlt : "Dinar Weddover, wedding and kebaya atelier di Malang" }
+    : editorialImages.tentangHero;
   return (
     <>
       <PageHero
         eyebrow="Tentang Dinar"
-        title={
+        title={typeof aboutContent.heroTitle === "string" ? <>{aboutContent.heroTitle}</> : (
           <>
-            Riasan dan busana yang
-            <br />
-            tumbuh dari <em>cerita</em>.
+            Kenali Dinar lebih dekat
           </>
-        }
-        description="Dinar Weddover adalah studio rias dan busana di Malang. Kami percaya penampilan terbaik bukan yang paling berbeda, tetapi yang paling terasa seperti dirimu."
-        image={editorialImages.tentangHero}
+        )}
+        description={page?.subtitle || "Dinar Weddover berangkat dari tata rias dan perancangan busana. Selama lebih dari 10 tahun mendampingi kebutuhan pernikahan, kami belajar bahwa setiap pasangan punya cara sendiri untuk merayakan hari pentingnya."}
+        image={aboutHeroImage}
       >
         <ConsultationButton
           type="wedding"
@@ -105,24 +111,9 @@ export default function AboutPage() {
               }
               description="Makeup pengantin, kebaya wisuda, busana acara, jahit custom, hingga paket wedding hadir dalam satu tempat."
             />
-            <p className="editorial-copy__text">
-              Setiap orang datang dengan kebutuhan yang berbeda. Ada yang sudah
-              membayangkan look tertentu, ada pula yang baru ingin bertanya.
-              Keduanya diterima dengan cara yang sama: didengarkan lebih dulu,
-              lalu dibantu menemukan pilihan yang paling masuk akal.
-            </p>
-            <p className="editorial-copy__text">
-              Karena itu, Dinar Weddover tidak hanya menyiapkan riasan atau
-              busana. Kami membantu menyusun urutan acara, mengecek kecocokan
-              paket, dan memastikan hal-hal kecil tidak mengganggu ketenangan
-              hari H.
-            </p>
-            <p className="editorial-copy__text">
-              Dengan pengalaman lebih dari 10 tahun mendampingi kebutuhan
-              pernikahan, Dinar memadukan tata rias dan perancangan busana.
-              Latar akademik founder di bidang fashion juga menjadi dasar
-              konsultasi busana dan kelas privat.
-            </p>
+            {story.split(/\n{2,}/).filter(Boolean).map((paragraph, index) => (
+              <p className="editorial-copy__text" key={index}>{paragraph}</p>
+            ))}
             <div className="editorial-signature">
               <span className="editorial-signature__mark" aria-hidden="true">
                 D
@@ -169,20 +160,21 @@ export default function AboutPage() {
             align="center"
           />
           <div className="value-grid">
-            {values.map((value, index) => {
-              const Icon = value.icon;
+            {workValues.map((value, index) => {
+              const Icon = valueIcons[index % valueIcons.length];
+              const [title, ...descriptionParts] = value.split(" — ");
               return (
                 <Reveal
                   as="article"
-                  key={value.title}
+                  key={value}
                   className="value-card"
                   delay={index * 80}
                 >
                   <span className="value-card__icon">
                     <Icon size={24} strokeWidth={1.4} aria-hidden="true" />
                   </span>
-                  <h3>{value.title}</h3>
-                  <p>{value.body}</p>
+                  <h3>{title}</h3>
+                  {descriptionParts.length > 0 && <p>{descriptionParts.join(" — ")}</p>}
                 </Reveal>
               );
             })}

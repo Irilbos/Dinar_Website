@@ -138,7 +138,6 @@ const imageRefs = [
   ...gallery.looks.flatMap((look) => look.foto),
   ...editorialRefs,
   "dinar-hero.png",
-  "notdone.png",
 ]
   .filter(Boolean)
   .map((file) => file.replace(/^\/images\//, ""));

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
+import { ConsultationButton } from "@/components/forms/ConsultationButton";
 import type { SiteContent } from "@/data/site";
 import { cn, isActivePath } from "@/lib/utils";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -138,13 +139,13 @@ export function SiteHeader({ site }: { site: SiteContent }) {
           >
             <InstagramIcon size={20} />
           </a>
-          <Link
-            href="/kontak#booking"
+          <ConsultationButton
+            type="wedding"
             className="button button--solid header-cta"
             onClick={() => setMobileOpen(false)}
           >
             Konsultasi
-          </Link>
+          </ConsultationButton>
           <button
             type="button"
             className="menu-button"
@@ -205,13 +206,13 @@ export function SiteHeader({ site }: { site: SiteContent }) {
             </div>
           ))}
           <div className="mobile-nav__actions">
-            <Link
-              href="/kontak#booking"
+            <ConsultationButton
+              type="wedding"
               className="button button--solid"
               onClick={() => setMobileOpen(false)}
             >
               Konsultasi Sekarang
-            </Link>
+            </ConsultationButton>
             <a
               href={whatsappLink(site.whatsappGreeting, site.contact.wa)}
               target="_blank"

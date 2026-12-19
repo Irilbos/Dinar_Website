@@ -61,10 +61,7 @@ export async function login(formData: FormData) {
     entity_type: "admin_profile",
     entity_id: userId,
   });
-  if (logError) {
-    await supabase.auth.signOut();
-    redirect("/admin/login/?error=setup");
-  }
+  if (logError) console.error(`Could not log administrator login: ${logError.message}`);
 
   redirect(
     profile.must_change_password

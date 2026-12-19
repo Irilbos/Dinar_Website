@@ -1,34 +1,111 @@
 import {
+  publishPage,
+  saveAboutPage,
   saveHomepage,
   saveNavigation,
   saveTestimonials,
   saveWebsiteSettings,
+  unpublishPage,
 } from "@/app/admin/(protected)/cms-actions";
 import type { SiteValue } from "@/lib/cms/site-settings";
+import { AdminNotice, AdminSubmitButton } from "@/components/admin/AdminFeedback";
+import { MediaUploadPicker } from "@/components/admin/MediaUploadPicker";
 
 type HomepageSection = Record<string, unknown> & { key: string };
 
+export function AboutPageEditor({
+  page,
+  about,
+  media,
+  notice,
+}: {
+  page: { id: string; title: string; subtitle: string; status: string };
+  about: { heroTitle: string; story: string; values: string[]; heroImageId: string; heroImage: string; heroImageAlt: string };
+  media: { id: string; filename: string; url: string }[];
+  notice: { saved?: string; published?: string; unpublished?: string; error?: string };
+}) {
+  return (
+    <section className="admin-content">
+      <ModuleIntro
+        title="Tentang Dinar"
+        description="Edit judul, cerita, dan cara kerja yang tampil di halaman Tentang Dinar."
+      />
+      <AdminNotice
+        message={notice.saved ? "Draft Tentang Dinar berhasil disimpan." : notice.published ? "Halaman Tentang Dinar berhasil diterbitkan." : notice.unpublished ? "Halaman Tentang Dinar disembunyikan." : notice.error ? "Perubahan gagal disimpan. Periksa isian lalu coba lagi." : ""}
+        tone={notice.error ? "error" : "success"}
+      />
+      <form className="admin-form-card" action={saveAboutPage}>
+        <input type="hidden" name="id" value={page.id} />
+        <h2 className="admin-form-subheading">Bagian pembuka</h2>
+        <TextField name="hero_title" label="Judul yang dilihat pengunjung" value={about.heroTitle} required />
+        <TextField name="seo_title" label="Judul untuk mesin pencari" value={page.title} required />
+        <label className="admin-field admin-field--wide">
+          Deskripsi pembuka
+          <textarea name="subtitle" rows={3} maxLength={1000} defaultValue={page.subtitle} required />
+        </label>
+        <MediaUploadPicker name="hero_image_id" label="Foto utama halaman" media={media} value={about.heroImageId} imageUrl={about.heroImage} emptyLabel="Pertahankan foto saat ini" />
+        <TextField name="hero_image_alt" label="Deskripsi foto (alt text)" value={about.heroImageAlt} />
+        <h2 className="admin-form-subheading">Cerita Dinar</h2>
+        <label className="admin-field admin-field--wide">
+          Paragraf cerita (pisahkan paragraf dengan satu baris kosong)
+          <textarea name="story" rows={8} maxLength={5000} defaultValue={about.story} />
+        </label>
+        <label className="admin-field admin-field--wide">
+          Cara kami bekerja (satu poin per baris)
+          <textarea name="values" rows={6} maxLength={2000} defaultValue={about.values.join("\n")} />
+        </label>
+        <AdminSubmitButton>Simpan sebagai draft</AdminSubmitButton>
+      </form>
+      <div className="admin-page-actions">
+        <form action={publishPage}>
+          <input type="hidden" name="id" value={page.id} />
+          <input type="hidden" name="returnTo" value="/admin/about/" />
+          <AdminSubmitButton>Terbitkan perubahan</AdminSubmitButton>
+        </form>
+        {page.status === "published" && (
+          <form action={unpublishPage}>
+            <input type="hidden" name="id" value={page.id} />
+            <input type="hidden" name="returnTo" value="/admin/about/" />
+            <AdminSubmitButton className="admin-button admin-button--secondary">Sembunyikan halaman</AdminSubmitButton>
+          </form>
+        )}
+        <a className="admin-button admin-button--secondary" href="/tentang-dinar/" target="_blank" rel="noreferrer">Lihat halaman</a>
+      </div>
+    </section>
+  );
+}
+
 export function HomepageEditor({
+  pageId,
+  pageStatus,
   pageTitle,
   pageSubtitle,
   sections,
   media,
   saved,
+  published,
+  unpublished,
+  error,
 }: {
+  pageId: string;
+  pageStatus: string;
   pageTitle: string;
   pageSubtitle: string;
   sections: HomepageSection[];
-  media: { id: string; filename: string }[];
+  media: { id: string; filename: string; url: string }[];
   saved: boolean;
+  published?: string;
+  unpublished?: string;
+  error?: string;
 }) {
   const hero = sections.find((section) => section.key === "hero");
   return (
     <section className="admin-content">
       <ModuleIntro
-        title="Homepage Builder"
-        description="Simpan sebagai draft; terbitkan halaman dari modul Pages setelah meninjau perubahan."
+        title="Beranda"
+        description="Edit bagian beranda, simpan sebagai draft, lalu terbitkan setelah ditinjau."
       />
-      {saved && <p className="admin-alert" role="status">Draft beranda berhasil disimpan.</p>}
+      <AdminNotice message={saved ? "Draft beranda berhasil disimpan." : published ? "Beranda berhasil diterbitkan." : unpublished ? "Beranda berhasil disembunyikan dari website." : error ? "Draft gagal disimpan. Periksa data dan coba lagi." : ""} tone={error ? "error" : "success"} />
       <form className="admin-form-card" action={saveHomepage}>
         <h2 className="admin-form-subheading">SEO dasar beranda</h2>
         <TextField name="page_title" label="Judul halaman" value={pageTitle} required />
@@ -78,12 +155,6 @@ export function HomepageEditor({
                 value={stringProperty(hero.secondaryCta, "label")}
                 required
               />
-              <TextField
-                name="hero_secondary_href"
-                label="Tautan tombol kedua"
-                value={stringProperty(hero.secondaryCta, "href")}
-                required
-              />
             </div>
           </>
         )}
@@ -119,15 +190,14 @@ export function HomepageEditor({
                   defaultValue={String(section.display_order ?? index)}
                 />
               </label>
-              <label className="admin-field">
-                Gambar
-                <select name={`image_${section.key}`} defaultValue="">
-                  <option value="">Pertahankan gambar saat ini</option>
-                  {media.map((item) => (
-                    <option key={item.id} value={item.id}>{item.filename}</option>
-                  ))}
-                </select>
-              </label>
+              <MediaUploadPicker
+                name={`image_${section.key}`}
+                label="Foto bagian"
+                media={media}
+                value={String(section.image_id ?? "")}
+                imageUrl={typeof section.image === "string" ? section.image : ""}
+                emptyLabel="Pertahankan foto saat ini"
+              />
               <label className="admin-checkbox">
                 <input
                   type="checkbox"
@@ -137,10 +207,94 @@ export function HomepageEditor({
                 <span>Tampilkan bagian</span>
               </label>
             </div>
+            {section.key === "services" && Array.isArray(section.items) && (
+              <div className="admin-homepage-items">
+                <input type="hidden" name="cards_services_count" value="4" />
+                <p className="admin-helper-text">Empat pilihan utama yang tampil di beranda. Detail lengkap keenam kategori layanan dikelola di menu Layanan.</p>
+                {section.items.slice(0, 4).map((value, itemIndex) => {
+                  const item = value && typeof value === "object" ? value as Record<string, unknown> : {};
+                  return (
+                    <div className="admin-homepage-item" key={`service-${itemIndex}`}>
+                      <h3>Pilihan {itemIndex + 1}</h3>
+                      <TextField name={`card_services_title_${itemIndex}`} label="Nama kartu" value={String(item.title ?? "")} required />
+                      <label className="admin-field">Deskripsi<textarea name={`card_services_description_${itemIndex}`} rows={3} maxLength={600} defaultValue={String(item.description ?? "")} /></label>
+                      <div className="admin-form-grid">
+                        <TextField name={`card_services_cta_${itemIndex}`} label="Teks tombol" value={String(item.cta ?? "")} required />
+                        <TextField name={`card_services_href_${itemIndex}`} label="Tautan halaman" value={String(item.href ?? "")} required />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {section.key === "price-examples" && Array.isArray(section.items) && (
+              <div className="admin-homepage-items">
+                <input type="hidden" name="cards_price-examples_count" value="4" />
+                <p className="admin-helper-text">Harga diambil dari paket atau price list, jadi perubahan harga pada menu terkait ikut tampil di sini.</p>
+                {section.items.slice(0, 4).map((value, itemIndex) => {
+                  const item = value && typeof value === "object" ? value as Record<string, unknown> : {};
+                  const source = String(item.source ?? "");
+                  return (
+                    <div className="admin-homepage-item" key={`price-${itemIndex}`}>
+                      <h3>Harga pilihan {itemIndex + 1}</h3>
+                      <div className="admin-form-grid">
+                        <TextField name={`card_price-examples_label_${itemIndex}`} label="Nama harga" value={String(item.label ?? "")} required />
+                        <label className="admin-field">Data harga<select name={`card_price-examples_source_${itemIndex}`} defaultValue={source} required>
+                          <option value="package:makeup-wisuda-lily">Paket Wisuda Lily</option>
+                          <option value="package:makeup-pengantin-nonpaes">Makeup Pengantin Non-Paes</option>
+                          <option value="package:wedding-silver">Wedding Package Silver</option>
+                          <option value="pricing:jahit:Kebaya">Jasa Jahit Kebaya</option>
+                        </select></label>
+                        <TextField name={`card_price-examples_href_${itemIndex}`} label="Tautan halaman" value={String(item.href ?? "")} required />
+                      </div>
+                      <label className="admin-field">Keterangan<textarea name={`card_price-examples_detail_${itemIndex}`} rows={2} maxLength={500} defaultValue={String(item.detail ?? "")} /></label>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {Array.isArray(section.items) && !["services", "price-examples"].includes(section.key) && (
+              <details className="admin-advanced-json">
+                <summary>Pengaturan isi lanjutan</summary>
+                <label className="admin-field">
+                  Data bagian
+                  <textarea name={`items_${section.key}`} rows={Math.min(14, Math.max(5, section.items.length + 2))} defaultValue={JSON.stringify(section.items, null, 2)} spellCheck={false} />
+                </label>
+              </details>
+            )}
+            {typeof section.body === "string" && (
+              <label className="admin-field">
+                Teks isi
+                <textarea name={`body_${section.key}`} rows={4} defaultValue={section.body} maxLength={2500} />
+              </label>
+            )}
+            {Array.isArray(section.points) && (
+              <label className="admin-field">
+                Poin utama (satu per baris)
+                <textarea name={`points_${section.key}`} rows={4} defaultValue={section.points.join("\n")} maxLength={2000} />
+              </label>
+            )}
           </div>
         ))}
-        <button className="admin-button admin-button--primary" type="submit">Simpan draft beranda</button>
+        <div className="admin-page-actions">
+          <AdminSubmitButton>Simpan draft beranda</AdminSubmitButton>
+          <a className="admin-button admin-button--secondary" href="/" target="_blank" rel="noreferrer">Lihat beranda</a>
+        </div>
       </form>
+      <div className="admin-page-actions">
+        <form action={publishPage}>
+          <input type="hidden" name="id" value={pageId} />
+          <input type="hidden" name="returnTo" value="/admin/homepage/" />
+          <AdminSubmitButton>Terbitkan ke website</AdminSubmitButton>
+        </form>
+        {pageStatus === "published" && (
+          <form action={unpublishPage}>
+            <input type="hidden" name="id" value={pageId} />
+            <input type="hidden" name="returnTo" value="/admin/homepage/" />
+            <AdminSubmitButton className="admin-button admin-button--secondary">Sembunyikan beranda</AdminSubmitButton>
+          </form>
+        )}
+      </div>
     </section>
   );
 }
@@ -148,17 +302,19 @@ export function HomepageEditor({
 export function WebsiteSettingsEditor({
   value,
   saved,
+  error,
 }: {
   value: SiteValue;
   saved: boolean;
+  error?: string;
 }) {
   return (
     <section className="admin-content">
       <ModuleIntro
-        title="Website Settings"
-        description="Kontak dan identitas bisnis yang sudah digunakan pada website."
+        title="Kontak"
+        description="Kelola nomor WhatsApp, alamat, Instagram, dan informasi bisnis yang tampil di website."
       />
-      {saved && <p className="admin-alert" role="status">Pengaturan berhasil disimpan.</p>}
+      <AdminNotice message={saved ? "Pengaturan berhasil disimpan." : error ? "Pengaturan gagal disimpan. Periksa data dan coba lagi." : ""} tone={error ? "error" : "success"} />
       <form className="admin-form-card" action={saveWebsiteSettings}>
         <div className="admin-form-grid">
           <TextField name="name" label="Nama bisnis" value={value.name} required />
@@ -177,7 +333,7 @@ export function WebsiteSettingsEditor({
           Deskripsi bisnis
           <textarea name="description" rows={4} maxLength={1000} defaultValue={value.description} />
         </label>
-        <button className="admin-button admin-button--primary" type="submit">Simpan pengaturan</button>
+        <AdminSubmitButton>Simpan kontak dan identitas</AdminSubmitButton>
       </form>
     </section>
   );
@@ -198,12 +354,16 @@ export function TestimonialsEditor({
         title="Testimonials"
         description="Kelola kutipan yang sudah ada. Jangan menambahkan ulasan yang belum diberikan pelanggan."
       />
-      {saved && <p className="admin-alert" role="status">Testimoni berhasil disimpan.</p>}
-      {error && (
-        <p className="admin-alert admin-alert--error" role="alert">
-          {error === "incomplete" ? "Isi nama dan kutipan, atau hapus testimoni tersebut." : "Data testimoni tidak valid."}
-        </p>
-      )}
+      <AdminNotice
+        message={saved
+          ? "Testimoni berhasil disimpan."
+          : error === "incomplete"
+            ? "Isi nama dan kutipan, atau hapus testimoni tersebut."
+            : error
+              ? "Data testimoni tidak valid. Periksa kembali lalu coba lagi."
+              : ""}
+        tone={error ? "error" : "success"}
+      />
       <form className="admin-form-card" action={saveTestimonials}>
         <input type="hidden" name="count" value={value.testimonials.length} />
         {value.testimonials.map((item, index) => (
@@ -231,7 +391,7 @@ export function TestimonialsEditor({
           Kutipan persis dari pelanggan
           <textarea name="new_quote" maxLength={1000} rows={3} />
         </label>
-        <button className="admin-button admin-button--primary" type="submit">Simpan testimoni</button>
+        <AdminSubmitButton>Simpan testimoni</AdminSubmitButton>
       </form>
     </section>
   );
@@ -256,8 +416,7 @@ export function NavigationEditor({
         title="Navigation Manager"
         description="Ubah label dan tujuan tautan navigasi yang sudah dipakai website."
       />
-      {saved && <p className="admin-alert" role="status">Navigasi berhasil disimpan.</p>}
-      {error && <p className="admin-alert admin-alert--error" role="alert">Pastikan label dan tautan tidak dibiarkan kosong, kecuali baris baru yang tidak digunakan.</p>}
+      <AdminNotice message={saved ? "Navigasi berhasil disimpan." : error ? "Periksa label dan tautan navigasi, lalu coba lagi." : ""} tone={error ? "error" : "success"} />
       <form className="admin-form-card" action={saveNavigation}>
         <input type="hidden" name="count" value={items.length} />
         {items.map((item, index) => (
@@ -295,7 +454,7 @@ export function NavigationEditor({
             ))}
           </div>
         ))}
-        <button className="admin-button admin-button--primary" type="submit">Simpan navigasi</button>
+        <AdminSubmitButton>Simpan navigasi</AdminSubmitButton>
       </form>
     </section>
   );

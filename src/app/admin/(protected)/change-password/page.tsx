@@ -1,4 +1,5 @@
 import { changePassword } from "../actions";
+import { AdminNotice, AdminSubmitButton } from "@/components/admin/AdminFeedback";
 
 export default async function ChangePasswordPage({
   searchParams,
@@ -20,11 +21,7 @@ export default async function ChangePasswordPage({
         Untuk keamanan, ubah kata sandi sementara sebelum mengelola website.
         Gunakan minimal 12 karakter.
       </p>
-      {error && (
-        <p className="admin-alert admin-alert--error" role="alert">
-          {messages[error] ?? "Perubahan kata sandi gagal."}
-        </p>
-      )}
+      <AdminNotice message={error ? (messages[error] ?? "Perubahan kata sandi gagal.") : ""} tone="error" />
       <form className="admin-form-card" action={changePassword}>
         <label className="admin-field">
           Kata sandi baru
@@ -48,9 +45,7 @@ export default async function ChangePasswordPage({
             required
           />
         </label>
-        <button className="admin-button admin-button--primary" type="submit">
-          Simpan kata sandi
-        </button>
+        <AdminSubmitButton pendingLabel="Menyimpan...">Simpan kata sandi</AdminSubmitButton>
       </form>
     </section>
   );
